@@ -171,7 +171,7 @@ npm run test:coverage
 
 ### Actual Executed Test Results
 - **Backend (`Jest`):** `8` suites passed, **`48/48` tests passed** — `93.44%` statements, `70.63%` branches, `97.39%` functions, `93.60%` lines.
-- **Frontend (`Vitest`):** `5` test files passed, **`15/15` tests passed** — `82.13%` statements, `70.26%` branches, `50.76%` functions, `82.13%` lines.
+- **Frontend (`Vitest`):** `5` test files passed, **`15/15` tests passed** — `82.55%` statements, `70.66%` branches, `51.87%` functions, `82.55%` lines.
 - Full test breakdown and compliance matrix are in [docs/test-report.md](docs/test-report.md) and [docs/compliance-checklist.md](docs/compliance-checklist.md).
 
 ---
@@ -190,9 +190,9 @@ npm run test:coverage
 | :---: | :---: |
 | ![My Bookings](screenshots/05-my-bookings.png) | ![Admin Dashboard](screenshots/06-admin-dashboard.png) |
 
-| Mobile Responsive View (`390×844`) |
-| :---: |
-| ![Mobile Homepage](screenshots/07-mobile-homepage.png) |
+| Mobile Responsive View (`390×844`) | Zero FOMO & Footer Section |
+| :---: | :---: |
+| ![Mobile Homepage](screenshots/07-mobile-homepage.png) | ![Zero FOMO and Footer](screenshots/08-how-it-works-and-footer.png) |
 
 ---
 

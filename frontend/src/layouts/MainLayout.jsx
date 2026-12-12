@@ -177,8 +177,12 @@ export function MainLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-spark-border/60 py-8 px-4 sm:px-6 lg:px-8 text-center text-xs text-spark-muted">
-        <p>SPARK — Campus Event Discovery & Ticket Booking Platform</p>
+      <footer className="border-t border-spark-border/60 bg-spark-bg py-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-spark-muted">
+          <SparkLogo />
+          <p>Good plans start here.</p>
+          <p>© 2025 Spark Campus Events</p>
+        </div>
       </footer>
     </div>
   );

@@ -57,10 +57,10 @@ Command: `npm run test:coverage` (inside `frontend/`)
 
 | Metric | Coverage |
 | :--- | :--- |
-| **Statements** | `82.13%` |
-| **Branches** | `70.26%` |
-| **Functions** | `50.76%` |
-| **Lines** | `82.13%` |
+| **Statements** | `82.55%` |
+| **Branches** | `70.66%` |
+| **Functions** | `51.87%` |
+| **Lines** | `82.55%` |
 
 ---
 

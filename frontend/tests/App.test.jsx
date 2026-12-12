@@ -26,11 +26,13 @@ function renderWithAuth(authOverrides = {}, initialEntries = ['/']) {
 }
 
 describe('App routing and SPARK brand', () => {
-  it('renders the SPARK hero headline on homepage', () => {
+  it('renders the SPARK hero, discovery heading, and footer on homepage', () => {
     renderWithAuth();
-    expect(screen.getByRole('link', { name: /SPARK Home/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /SPARK Home/i })).toHaveLength(2);
     expect(screen.getByText(/DON'T JUST/i)).toBeInTheDocument();
     expect(screen.getByText(/HEAR ABOUT IT\./i)).toBeInTheDocument();
+    expect(screen.getByText(/CORE MEMORY/i)).toBeInTheDocument();
+    expect(screen.getByText(/Good plans start here\./i)).toBeInTheDocument();
   });
 
   it('renders 404 page for unknown routes', () => {

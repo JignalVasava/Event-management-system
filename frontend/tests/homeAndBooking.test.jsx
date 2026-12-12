@@ -106,7 +106,12 @@ describe('Event Discovery, Card States & Booking Modal', () => {
       expect(screen.getByText('Neon Pulse Concert')).toBeInTheDocument();
     });
 
-    await user.type(screen.getByPlaceholderText(/Search concerts/i), 'Neon');
+    await user.type(screen.getByPlaceholderText(/Search events, venues, cities/i), 'Neon');
+    // Advanced filters are hidden until the user clicks Filters
+    expect(screen.queryByLabelText(/From date/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Filters$/i }));
+    expect(screen.getByLabelText(/From date/i)).toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: /Apply filters/i }));
 
     await waitFor(() => {
@@ -114,6 +119,15 @@ describe('Event Discovery, Card States & Booking Modal', () => {
         expect.objectContaining({ name: 'Neon' })
       );
       expect(screen.queryByText('Sold Out Garba')).not.toBeInTheDocument();
+    });
+
+    // Clicking a category pill filters immediately
+    eventsApi.search.mockResolvedValueOnce([sampleEvents[1]]);
+    await user.click(screen.getByRole('button', { name: /^Garba$/i }));
+    await waitFor(() => {
+      expect(eventsApi.search).toHaveBeenCalledWith(
+        expect.objectContaining({ category: 'Garba Night' })
+      );
     });
 
     rerender(<div />);

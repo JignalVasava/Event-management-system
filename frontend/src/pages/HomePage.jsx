@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, CalendarCheck2, Lock, Sparkles, Ticket } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 import { eventsApi } from '../api/eventsApi';
 import { useAuth } from '../hooks/useAuth';
 import { getApiErrorMessage } from '../utils/format';
@@ -20,6 +20,27 @@ const INITIAL_FILTERS = {
   minPrice: '',
   maxPrice: '',
 };
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    number: '01',
+    title: 'Find your scene',
+    description:
+      'Search by mood, campus, city or date. Your kind of crowd is closer than you think.',
+  },
+  {
+    number: '02',
+    title: 'Lock it in',
+    description:
+      'Pick your tickets, see real-time availability and book without the hassle.',
+  },
+  {
+    number: '03',
+    title: 'Show up',
+    description:
+      'Your pass stays right here. Bring your people, scan in and make it count.',
+  },
+];
 
 export function HomePage() {
   const { isAuthenticated } = useAuth();
@@ -74,15 +95,19 @@ export function HomePage() {
     }
   };
 
-  const handleApplyFilters = async () => {
+  const handleApplyFilters = async (activeFilters = filters) => {
     if (!isAuthenticated) return;
     setLoading(true);
     setError('');
     try {
       const query = {
-        ...filters,
-        startDate: filters.startDate ? new Date(`${filters.startDate}T00:00:00`).toISOString() : '',
-        endDate: filters.endDate ? new Date(`${filters.endDate}T23:59:59.999`).toISOString() : '',
+        ...activeFilters,
+        startDate: activeFilters.startDate
+          ? new Date(`${activeFilters.startDate}T00:00:00`).toISOString()
+          : '',
+        endDate: activeFilters.endDate
+          ? new Date(`${activeFilters.endDate}T23:59:59.999`).toISOString()
+          : '',
       };
       const hasFilters = Object.values(query).some((v) => v !== '');
       const list = hasFilters ? await eventsApi.search(query) : await eventsApi.getUpcoming();
@@ -183,25 +208,26 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Event Discovery Section */}
+      {/* Event Discovery Section (Attachment 1 Header + Expandable Filters) */}
       <section
         id="discover"
-        className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 border-t border-spark-border/60"
+        className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 border-t border-spark-border/60"
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-spark-lime">
-              Live Lineup
-            </p>
-            <h2 className="mt-1 font-display text-3xl sm:text-4xl font-bold text-spark-text">
-              Upcoming Events
+        <div className="mb-10">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-spark-lime">
+            What&apos;s Happening
+          </p>
+          <div className="mt-2 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+            <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-tight leading-[1.02]">
+              <span className="text-spark-text">YOUR NEXT </span>
+              <span className="text-outline-lime">CORE MEMORY</span>
+              <span className="block text-spark-text mt-1">STARTS HERE.</span>
             </h2>
-          </div>
-          {isAuthenticated && (
-            <p className="text-sm text-spark-muted">
-              Showing {events.length} upcoming {events.length === 1 ? 'event' : 'events'}
+            <p className="max-w-sm text-sm text-spark-muted leading-relaxed">
+              From packed arenas to intimate workshops, there&apos;s always something worth
+              stepping out for.
             </p>
-          )}
+          </div>
         </div>
 
         {!isAuthenticated ? (
@@ -284,42 +310,42 @@ export function HomePage() {
         )}
       </section>
 
-      {/* How It Works Section */}
+      {/* Vibrant Purple ZERO FOMO / How It Works Banner matching Attachment 2 */}
       <section
         id="how-it-works"
-        className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 border-t border-spark-border/60"
+        className="relative overflow-hidden bg-gradient-to-br from-[#6D1ED4] via-[#661AC9] to-[#5814B5] py-20 px-4 sm:px-6 lg:px-8"
       >
-        <div className="text-center max-w-2xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-spark-lime">
-            How It Works
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-bold text-spark-text">
-            From discovery to entry in seconds
-          </h2>
-        </div>
+        {/* Subtle concentric rings on top-right matching attachment */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 -right-24 h-96 w-96 rounded-full border border-white/15 bg-white/[0.03]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-40 -right-36 h-[32rem] w-[32rem] rounded-full border border-white/10 bg-white/[0.02]"
+        />
 
-        <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="rounded-2xl border border-spark-border bg-spark-card/70 p-6">
-            <Sparkles className="h-6 w-6 text-spark-lime" />
-            <h3 className="mt-4 font-display text-lg font-bold">1. Discover Live Drops</h3>
-            <p className="mt-2 text-sm text-spark-muted">
-              Browse concerts, Garba nights, hackathons, and fests filtered by date, venue, and
-              budget.
+        <div className="relative mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          <div className="lg:col-span-5">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-spark-lime">
+              Zero Fomo
             </p>
+            <h2 className="mt-3 font-display text-4xl sm:text-5xl font-bold uppercase tracking-tight leading-[1.03] text-white">
+              FROM &ldquo;WHAT&apos;S
+              <br />
+              THE PLAN?&rdquo; TO
+              <span className="block text-outline-lime mt-1">BOOKED.</span>
+            </h2>
           </div>
-          <div className="rounded-2xl border border-spark-border bg-spark-card/70 p-6">
-            <Ticket className="h-6 w-6 text-spark-lime" />
-            <h3 className="mt-4 font-display text-lg font-bold">2. Lock Your Seats</h3>
-            <p className="mt-2 text-sm text-spark-muted">
-              Atomic seat reservation guarantees real-time availability with locked booking prices.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-spark-border bg-spark-card/70 p-6">
-            <CalendarCheck2 className="h-6 w-6 text-spark-lime" />
-            <h3 className="mt-4 font-display text-lg font-bold">3. Manage Passes Anytime</h3>
-            <p className="mt-2 text-sm text-spark-muted">
-              Track confirmed tickets in My Bookings and cancel eligible passes before start time.
-            </p>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-8 pt-2">
+            {HOW_IT_WORKS_STEPS.map((step) => (
+              <div key={step.number} className="border-t border-white/25 pt-5">
+                <p className="text-xs font-bold tracking-widest text-spark-lime">{step.number}</p>
+                <h3 className="mt-4 font-display text-lg font-bold text-white">{step.title}</h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-white/80">{step.description}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
