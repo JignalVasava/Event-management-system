@@ -27,3 +27,12 @@ html {
   color: transparent;
   -webkit-text-stroke: 1.75px var(--spark-lime);
 }
+
+.spark-ambient-glow {
+  background: radial-gradient(
+    ellipse 60% 45% at 50% 35%,
+    rgba(124, 34, 206, 0.28) 0%,
+    rgba(53, 11, 84, 0.14) 45%,
+    rgba(13, 7, 20, 0) 75%
+  );
+}
