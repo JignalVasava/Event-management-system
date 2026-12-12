@@ -1,3 +1,7 @@
+function escapeLikePattern(value) {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 class EventsRepository {
   constructor(db) {
     this.db = db;
@@ -36,13 +40,13 @@ class EventsRepository {
     const params = [nowIso];
 
     if (filters.name) {
-      clauses.push('LOWER(name) LIKE LOWER(?)');
-      params.push(`%${filters.name}%`);
+      clauses.push("LOWER(name) LIKE LOWER(?) ESCAPE '\\'");
+      params.push(`%${escapeLikePattern(filters.name)}%`);
     }
 
     if (filters.venue) {
-      clauses.push('LOWER(venue) LIKE LOWER(?)');
-      params.push(`%${filters.venue}%`);
+      clauses.push("LOWER(venue) LIKE LOWER(?) ESCAPE '\\'");
+      params.push(`%${escapeLikePattern(filters.venue)}%`);
     }
 
     if (filters.category) {

@@ -23,7 +23,7 @@ const optionalImageUrl = z
   .optional()
   .default('');
 
-const createEventSchema = z.object({
+const baseEventFields = {
   eventCode: z
     .string({ required_error: 'Event code is required' })
     .trim()
@@ -50,42 +50,18 @@ const createEventSchema = z.object({
     .number({ required_error: 'Ticket price is required' })
     .finite('Ticket price must be a finite number')
     .min(0, 'Ticket price cannot be negative'),
+  imageUrl: optionalImageUrl,
+};
+
+const createEventSchema = z.object({
+  ...baseEventFields,
   seatsAvailable: z
     .number({ required_error: 'Available seats is required' })
     .int('Available seats must be a whole number')
     .min(0, 'Available seats cannot be negative'),
-  imageUrl: optionalImageUrl,
 });
 
-const updateEventSchema = z.object({
-  eventCode: z
-    .string({ required_error: 'Event code is required' })
-    .trim()
-    .min(2, 'Event code must be at least 2 characters')
-    .max(50, 'Event code must be at most 50 characters'),
-  name: z
-    .string({ required_error: 'Event name is required' })
-    .trim()
-    .min(2, 'Event name must be at least 2 characters')
-    .max(150, 'Event name must be at most 150 characters'),
-  description: z.string().trim().max(4000, 'Description is too long').optional().default(''),
-  venue: z
-    .string({ required_error: 'Venue is required' })
-    .trim()
-    .min(2, 'Venue must be at least 2 characters')
-    .max(200, 'Venue must be at most 200 characters'),
-  category: z
-    .string({ required_error: 'Category is required' })
-    .trim()
-    .min(2, 'Category must be at least 2 characters')
-    .max(80, 'Category must be at most 80 characters'),
-  eventDateTime: isoDateTimeString,
-  ticketPrice: z
-    .number({ required_error: 'Ticket price is required' })
-    .finite('Ticket price must be a finite number')
-    .min(0, 'Ticket price cannot be negative'),
-  imageUrl: optionalImageUrl,
-});
+const updateEventSchema = z.object(baseEventFields);
 
 const optionalDateQuery = z
   .string()
