@@ -32,6 +32,33 @@ class BookingsController {
       next(err);
     }
   };
+
+  getMyBookings = (req, res, next) => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+      const bookings = this.bookingsService.getMyBookings(req.user.id);
+      res.status(200).json({ bookings });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  cancel = (req, res, next) => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+      const result = this.bookingsService.cancelBooking({
+        userId: req.user.id,
+        bookingId: req.params.id,
+      });
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
 }
 
 module.exports = { BookingsController };

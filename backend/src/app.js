@@ -8,6 +8,7 @@ const { createAuthRouter } = require('./modules/auth/auth.routes');
 const { AuthService } = require('./modules/auth/auth.service');
 const { BookingsController } = require('./modules/bookings/bookings.controller');
 const { BookingsRepository } = require('./modules/bookings/bookings.repository');
+const { createBookingsRouter } = require('./modules/bookings/bookings.routes');
 const { BookingsService } = require('./modules/bookings/bookings.service');
 const { EventsController } = require('./modules/events/events.controller');
 const { EventsRepository } = require('./modules/events/events.repository');
@@ -50,6 +51,7 @@ function createApp({
   const eventsController = new EventsController(eventsService);
   app.use('/api/events', createEventsRouter(eventsController, bookingsController));
   app.use('/api/admin/events', createAdminEventsRouter(eventsController));
+  app.use('/api/bookings', createBookingsRouter(bookingsController));
 
   app.use((_req, _res, next) => {
     next(new NotFoundError('API endpoint not found'));

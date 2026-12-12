@@ -1,4 +1,4 @@
-const { ConflictError, NotFoundError } = require('../../utils/AppError');
+const { ConflictError, ForbiddenError, NotFoundError } = require('../../utils/AppError');
 const { systemClock } = require('../../utils/clock');
 const { paiseToRupees } = require('../../utils/money');
 const { serializeEvent } = require('../events/events.service');
@@ -15,6 +15,25 @@ function serializeBooking(row) {
     status: row.status,
     bookedAt: row.booked_at,
     cancelledAt: row.cancelled_at,
+  };
+}
+
+function serializeBookingWithEvent(row) {
+  return {
+    ...serializeBooking(row),
+    event: {
+      id: row.event_id,
+      eventCode: row.event_code,
+      name: row.event_name,
+      description: row.event_description,
+      venue: row.event_venue,
+      category: row.event_category,
+      eventDateTime: row.event_datetime,
+      ticketPrice: paiseToRupees(row.event_current_price),
+      seatsAvailable: row.event_seats_available,
+      imageUrl: row.event_image_url,
+      deletedAt: row.event_deleted_at,
+    },
   };
 }
 
@@ -91,6 +110,73 @@ class BookingsService {
 
       const updatedEvent = this.bookingsRepository.findEventById(eventId);
       return serializeEvent(updatedEvent);
+    });
+  }
+
+  getMyBookings(userId) {
+    return this.bookingsRepository
+      .findBookingsByUserWithEvents(userId)
+      .map(serializeBookingWithEvent);
+  }
+
+  cancelBooking({ userId, bookingId }) {
+    const now = this.clock.now();
+    const nowIso = now.toISOString();
+    const nowMs = now.getTime();
+
+    return this.bookingsRepository.runImmediateTransaction(() => {
+      const booking = this.bookingsRepository.findBookingById(bookingId);
+      if (!booking) {
+        throw new NotFoundError('Booking not found', 'BOOKING_NOT_FOUND');
+      }
+
+      if (booking.user_id !== userId) {
+        throw new ForbiddenError('You can only cancel your own bookings');
+      }
+
+      if (booking.status !== 'confirmed') {
+        throw new ConflictError('This booking has already been cancelled', 'ALREADY_CANCELLED');
+      }
+
+      const event = this.bookingsRepository.findEventById(booking.event_id, {
+        includeDeleted: true,
+      });
+      if (!event) {
+        throw new NotFoundError('Associated event not found', 'EVENT_NOT_FOUND');
+      }
+
+      if (nowMs >= Date.parse(event.event_datetime)) {
+        throw new ConflictError(
+          'Bookings cannot be cancelled once the event has started',
+          'EVENT_ALREADY_STARTED'
+        );
+      }
+
+      const cancelledRows = this.bookingsRepository.markBookingCancelled(
+        bookingId,
+        userId,
+        nowIso
+      );
+      if (cancelledRows !== 1) {
+        throw new ConflictError('This booking has already been cancelled', 'ALREADY_CANCELLED');
+      }
+
+      this.bookingsRepository.incrementSeats(booking.event_id, booking.tickets, nowIso, {
+        allowDeleted: true,
+      });
+
+      const updatedBooking = this.bookingsRepository.findBookingById(bookingId);
+      const updatedEvent = this.bookingsRepository.findEventById(booking.event_id, {
+        includeDeleted: true,
+      });
+
+      return {
+        booking: serializeBooking(updatedBooking),
+        event: {
+          id: updatedEvent.id,
+          seatsAvailable: updatedEvent.seats_available,
+        },
+      };
     });
   }
 }
