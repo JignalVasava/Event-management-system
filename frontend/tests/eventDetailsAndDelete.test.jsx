@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { eventsApi } from '../src/api/eventsApi.js';
 import { DeleteEventModal } from '../src/components/admin/DeleteEventModal.jsx';
 import { ConcaveEventCarousel } from '../src/components/carousel/ConcaveEventCarousel.jsx';
+import { AuthContext } from '../src/context/AuthContext.jsx';
 import { EventDetailsPage } from '../src/pages/EventDetailsPage.jsx';
 
 vi.mock('../src/api/eventsApi.js', () => ({
@@ -35,11 +36,24 @@ describe('EventDetailsPage, Carousel & DeleteEventModal', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/events/42']}>
-        <Routes>
-          <Route path="/events/:id" element={<EventDetailsPage />} />
-        </Routes>
-      </MemoryRouter>
+      <AuthContext.Provider
+        value={{
+          user: { id: 1, name: 'Student', email: 's@campus.edu', role: 'USER' },
+          token: 'jwt',
+          loading: false,
+          isAuthenticated: true,
+          isAdmin: false,
+          login: vi.fn(),
+          register: vi.fn(),
+          logout: vi.fn(),
+        }}
+      >
+        <MemoryRouter initialEntries={['/events/42']}>
+          <Routes>
+            <Route path="/events/:id" element={<EventDetailsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>
     );
 
     await waitFor(() => {

@@ -43,13 +43,13 @@ Command: `npm run test:coverage` (inside `backend/`)
 Command: `npm run test:coverage` (inside `frontend/`)
 
 - **Test Files:** `5 passed, 5 total`
-- **Tests:** `15 passed, 15 total`
-- **Production Build (`vite build`):** Passed (`1679 modules transformed`, `0` errors)
+- **Tests:** `16 passed, 16 total`
+- **Production Build (`vite build`):** Passed (`1681 modules transformed`, `0` errors)
 
 ### Suite Breakdown
 - `tests/App.test.jsx` (`2/2` passed): Homepage hero & SPARK branding render, 404 fallback route.
 - `tests/authPages.test.jsx` (`5/5` passed): `ProtectedRoute` redirect to `/login`, `AdminRoute` non-admin redirect & admin pass-through, `LoginPage` validation/password toggle/backend error display, `RegisterPage` submission & redirect.
-- `tests/homeAndBooking.test.jsx` (`3/3` passed): Sold-out & past event disabled buttons, upcoming fetch error/retry & search filter execution, `BookingModal` quantity bounds, dynamic total price calculation, conflict error refresh, and booking confirmation.
+- `tests/homeAndBooking.test.jsx` (`4/4` passed): Public event cards & Sign In modal on unauthenticated Book click, sold-out & past event disabled buttons, upcoming fetch error/retry & search filter execution, `BookingModal` quantity bounds, dynamic total price calculation, conflict error refresh, and booking confirmation.
 - `tests/eventDetailsAndDelete.test.jsx` (`3/3` passed): `EventDetailsPage` split-screen metadata rendering, `ConcaveEventCarousel` prev/next/pause controls, `DeleteEventModal` soft deletion.
 - `tests/myBookingsAndAdmin.test.jsx` (`2/2` passed): `MyBookingsPage` cancellation eligibility (only confirmed upcoming bookings) + confirmation dialog, `AdminEventsPage` event creation and add-seats modals.
 
@@ -57,10 +57,10 @@ Command: `npm run test:coverage` (inside `frontend/`)
 
 | Metric | Coverage |
 | :--- | :--- |
-| **Statements** | `82.55%` |
-| **Branches** | `70.66%` |
-| **Functions** | `51.87%` |
-| **Lines** | `82.55%` |
+| **Statements** | `80.86%` |
+| **Branches** | `70.98%` |
+| **Functions** | `50.34%` |
+| **Lines** | `80.86%` |
 
 ---
 

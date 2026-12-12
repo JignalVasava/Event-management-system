@@ -57,6 +57,37 @@ describe('Event Discovery, Card States & Booking Modal', () => {
     vi.clearAllMocks();
   });
 
+  it('shows event cards when not logged in and opens Sign In prompt on Book Tickets click', async () => {
+    const user = userEvent.setup();
+    const authValue = {
+      user: null,
+      token: null,
+      loading: false,
+      isAuthenticated: false,
+      isAdmin: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+    };
+
+    render(
+      <AuthContext.Provider value={authValue}>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText('Neon Pulse')).toBeInTheDocument();
+    const bookButtons = screen.getAllByRole('button', { name: /Book Tickets/i });
+    expect(bookButtons.length).toBeGreaterThan(0);
+
+    await user.click(bookButtons[0]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Sign in to book tickets/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Sign Up/i })).toBeInTheDocument();
+  });
+
   it('disables booking button for sold-out and past events', () => {
     const onBook = vi.fn();
     render(

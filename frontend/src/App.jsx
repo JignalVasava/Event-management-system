@@ -15,11 +15,11 @@ export default function App() {
     <Routes>
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/events/:id" element={<EventDetailsPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
         <Route element={<ProtectedRoute />}>
-          <Route path="/events/:id" element={<EventDetailsPage />} />
           <Route path="/bookings" element={<MyBookingsPage />} />
         </Route>
 

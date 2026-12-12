@@ -2,26 +2,45 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, IndianRupee, MapPin, Ticket, Users } from 'lucide-react';
 import { eventsApi } from '../api/eventsApi';
+import { PUBLIC_SHOWCASE_EVENTS } from '../data/publicEvents';
+import { useAuth } from '../hooks/useAuth';
 import {
   formatCurrencyINR,
   formatEventDateTime,
   getApiErrorMessage,
   isEventStarted,
 } from '../utils/format';
+import { AuthPromptModal } from '../components/auth/AuthPromptModal';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { BookingModal } from '../components/events/BookingModal';
 
 export function EventDetailsPage() {
   const { id } = useParams();
+  const { isAuthenticated } = useAuth();
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [authPromptOpen, setAuthPromptOpen] = useState(false);
 
   const loadEvent = useCallback(async () => {
     setLoading(true);
     setError('');
+
+    if (!isAuthenticated) {
+      const numericId = Number(id);
+      const showcase = PUBLIC_SHOWCASE_EVENTS.find((evt) => evt.id === numericId);
+      if (showcase) {
+        setEvent(showcase);
+      } else {
+        setEvent(null);
+        setError('Please sign in to view this event.');
+      }
+      setLoading(false);
+      return;
+    }
+
     try {
       const data = await eventsApi.getById(id);
       setEvent(data);
@@ -30,7 +49,7 @@ export function EventDetailsPage() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, isAuthenticated]);
 
   useEffect(() => {
     loadEvent();
@@ -56,12 +75,19 @@ export function EventDetailsPage() {
       <div className="mx-auto max-w-3xl px-4 py-20 text-center">
         <h1 className="font-display text-2xl font-bold text-spark-text">Event unavailable</h1>
         <p className="mt-2 text-sm text-spark-error">{error || 'Event not found.'}</p>
-        <Link to="/#discover" className="inline-block mt-6">
-          <Button variant="outline">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Events
-          </Button>
-        </Link>
+        <div className="mt-6 flex justify-center gap-3">
+          {!isAuthenticated && (
+            <Link to="/login" state={{ from: { pathname: `/events/${id}` } }}>
+              <Button variant="primary">Sign In</Button>
+            </Link>
+          )}
+          <Link to="/#discover">
+            <Button variant="outline">
+              <ArrowLeft className="h-4 w-4" />
+              Back to Events
+            </Button>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -69,6 +95,14 @@ export function EventDetailsPage() {
   const started = isEventStarted(event.eventDateTime);
   const soldOut = event.seatsAvailable <= 0;
   const bookingDisabled = started || soldOut;
+
+  const handleBookClick = () => {
+    if (!isAuthenticated) {
+      setAuthPromptOpen(true);
+      return;
+    }
+    setBookingOpen(true);
+  };
 
   return (
     <div className="relative overflow-hidden">
@@ -102,7 +136,7 @@ export function EventDetailsPage() {
                 variant="primary"
                 size="lg"
                 disabled={bookingDisabled}
-                onClick={() => setBookingOpen(true)}
+                onClick={handleBookClick}
               >
                 <Ticket className="h-4 w-4" />
                 {soldOut ? 'Sold Out' : started ? 'Event Started' : 'Book Tickets'}
@@ -182,6 +216,21 @@ export function EventDetailsPage() {
           </div>
         </div>
       </section>
+
+      <AuthPromptModal
+        isOpen={authPromptOpen}
+        onClose={() => setAuthPromptOpen(false)}
+        event={event}
+        onAuthenticated={async () => {
+          try {
+            const latest = await eventsApi.getById(id);
+            setEvent(latest);
+          } catch {
+            // keep showcase data if not matched
+          }
+          setBookingOpen(true);
+        }}
+      />
 
       <BookingModal
         event={event}

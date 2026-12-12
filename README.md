@@ -171,7 +171,7 @@ npm run test:coverage
 
 ### Actual Executed Test Results
 - **Backend (`Jest`):** `8` suites passed, **`48/48` tests passed** — `93.44%` statements, `70.63%` branches, `97.39%` functions, `93.60%` lines.
-- **Frontend (`Vitest`):** `5` test files passed, **`15/15` tests passed** — `82.55%` statements, `70.66%` branches, `51.87%` functions, `82.55%` lines.
+- **Frontend (`Vitest`):** `5` test files passed, **`16/16` tests passed** — `80.86%` statements, `70.98%` branches, `50.34%` functions, `80.86%` lines.
 - Full test breakdown and compliance matrix are in [docs/test-report.md](docs/test-report.md) and [docs/compliance-checklist.md](docs/compliance-checklist.md).
 
 ---

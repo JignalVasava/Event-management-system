@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Lock } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { eventsApi } from '../api/eventsApi';
+import { filterPublicEvents, PUBLIC_SHOWCASE_EVENTS } from '../data/publicEvents';
 import { useAuth } from '../hooks/useAuth';
 import { getApiErrorMessage } from '../utils/format';
+import { AuthPromptModal } from '../components/auth/AuthPromptModal';
 import { ConcaveEventCarousel } from '../components/carousel/ConcaveEventCarousel';
 import { Button } from '../components/common/Button';
 import { EventCardSkeleton } from '../components/common/Skeleton';
@@ -47,17 +49,20 @@ export function HomePage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [events, setEvents] = useState([]);
+  const [events, setEvents] = useState(() => (isAuthenticated ? [] : PUBLIC_SHOWCASE_EVENTS));
   const [carouselEvents, setCarouselEvents] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedEventForBooking, setSelectedEventForBooking] = useState(null);
+  const [pendingAuthEvent, setPendingAuthEvent] = useState(null);
 
   const loadUpcoming = useCallback(async () => {
     if (!isAuthenticated) {
-      setEvents([]);
+      setEvents(PUBLIC_SHOWCASE_EVENTS);
       setCarouselEvents([]);
+      setError('');
+      setLoading(false);
       return;
     }
 
@@ -96,19 +101,24 @@ export function HomePage() {
   };
 
   const handleApplyFilters = async (activeFilters = filters) => {
-    if (!isAuthenticated) return;
+    const query = {
+      ...activeFilters,
+      startDate: activeFilters.startDate
+        ? new Date(`${activeFilters.startDate}T00:00:00`).toISOString()
+        : '',
+      endDate: activeFilters.endDate
+        ? new Date(`${activeFilters.endDate}T23:59:59.999`).toISOString()
+        : '',
+    };
+
+    if (!isAuthenticated) {
+      setEvents(filterPublicEvents(PUBLIC_SHOWCASE_EVENTS, query));
+      return;
+    }
+
     setLoading(true);
     setError('');
     try {
-      const query = {
-        ...activeFilters,
-        startDate: activeFilters.startDate
-          ? new Date(`${activeFilters.startDate}T00:00:00`).toISOString()
-          : '',
-        endDate: activeFilters.endDate
-          ? new Date(`${activeFilters.endDate}T23:59:59.999`).toISOString()
-          : '',
-      };
       const hasFilters = Object.values(query).some((v) => v !== '');
       const list = hasFilters ? await eventsApi.search(query) : await eventsApi.getUpcoming();
       setEvents(list);
@@ -125,15 +135,46 @@ export function HomePage() {
   };
 
   const handleCarouselSelect = (item) => {
-    if (isAuthenticated && typeof item.id === 'number') {
+    if (typeof item.id === 'number') {
       navigate(`/events/${item.id}`);
       return;
     }
-    if (!isAuthenticated) {
-      navigate('/login', { state: { from: { pathname: '/', hash: '#discover' } } });
+    const matched = PUBLIC_SHOWCASE_EVENTS.find(
+      (evt) => evt.name.toLowerCase().includes(item.name.toLowerCase())
+    );
+    if (matched) {
+      navigate(`/events/${matched.id}`);
       return;
     }
     handleExploreClick();
+  };
+
+  const handleBookClick = (evt) => {
+    if (!isAuthenticated) {
+      setPendingAuthEvent(evt);
+      return;
+    }
+    setSelectedEventForBooking(evt);
+  };
+
+  const handleAuthenticatedFromPrompt = async () => {
+    const targetEvent = pendingAuthEvent;
+    try {
+      const latestEvents = await eventsApi.getUpcoming();
+      setEvents(latestEvents);
+      setCarouselEvents(latestEvents);
+      const matched =
+        latestEvents.find((e) => e.id === targetEvent?.id) ||
+        latestEvents.find((e) => e.eventCode === targetEvent?.eventCode) ||
+        targetEvent;
+      if (matched) {
+        setSelectedEventForBooking(matched);
+      }
+    } catch {
+      if (targetEvent) {
+        setSelectedEventForBooking(targetEvent);
+      }
+    }
   };
 
   const handleBookingSuccess = (result) => {
@@ -208,7 +249,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Event Discovery Section (Attachment 1 Header + Expandable Filters) */}
+      {/* Event Discovery Section (Attachment 1 Header + Expandable Filters + Event Cards) */}
       <section
         id="discover"
         className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 border-t border-spark-border/60"
@@ -230,84 +271,52 @@ export function HomePage() {
           </div>
         </div>
 
-        {!isAuthenticated ? (
-          <div className="rounded-2xl border border-spark-border bg-spark-card/80 p-8 sm:p-12 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-spark-purple/25 text-spark-lime border border-spark-purple/50">
-              <Lock className="h-6 w-6" />
-            </div>
-            <h3 className="mt-5 font-display text-2xl font-bold text-spark-text">
-              Sign in to explore live campus events
-            </h3>
-            <p className="mx-auto mt-2 max-w-lg text-sm text-spark-muted">
-              Live ticket availability, search filters, and instant seat booking are available for
-              registered SPARK members.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link to="/login" state={{ from: { pathname: '/', hash: '#discover' } }}>
-                <Button variant="primary" size="lg">
-                  Sign in to Explore
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link to="/register" state={{ from: { pathname: '/', hash: '#discover' } }}>
-                <Button variant="outline" size="lg">
-                  Create Account
-                </Button>
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-8">
-            <EventFilters
-              filters={filters}
-              onChange={setFilters}
-              onSubmit={handleApplyFilters}
-              onClear={handleClearFilters}
-            />
+        <div className="space-y-8">
+          <EventFilters
+            filters={filters}
+            onChange={setFilters}
+            onSubmit={handleApplyFilters}
+            onClear={handleClearFilters}
+          />
 
-            {error && (
-              <div
-                role="alert"
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-spark-error/40 bg-spark-error/10 p-5 text-sm text-spark-error"
-              >
-                <span>{error}</span>
-                <Button variant="outline" size="sm" onClick={loadUpcoming}>
-                  Retry
-                </Button>
-              </div>
-            )}
+          {error && (
+            <div
+              role="alert"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-spark-error/40 bg-spark-error/10 p-5 text-sm text-spark-error"
+            >
+              <span>{error}</span>
+              <Button variant="outline" size="sm" onClick={loadUpcoming}>
+                Retry
+              </Button>
+            </div>
+          )}
 
-            {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[1, 2, 3].map((n) => (
-                  <EventCardSkeleton key={n} />
-                ))}
-              </div>
-            ) : events.length === 0 ? (
-              <div className="rounded-2xl border border-spark-border bg-spark-card/60 p-12 text-center">
-                <p className="font-display text-xl font-bold text-spark-text">
-                  No matching upcoming events found
-                </p>
-                <p className="mt-2 text-sm text-spark-muted">
-                  Try widening your date, price, or category filters to see what is coming up.
-                </p>
-                <Button variant="outline" className="mt-5" onClick={handleClearFilters}>
-                  Reset filters
-                </Button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {events.map((event) => (
-                  <EventCard
-                    key={event.id}
-                    event={event}
-                    onBook={(evt) => setSelectedEventForBooking(evt)}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((n) => (
+                <EventCardSkeleton key={n} />
+              ))}
+            </div>
+          ) : events.length === 0 ? (
+            <div className="rounded-2xl border border-spark-border bg-spark-card/60 p-12 text-center">
+              <p className="font-display text-xl font-bold text-spark-text">
+                No matching upcoming events found
+              </p>
+              <p className="mt-2 text-sm text-spark-muted">
+                Try widening your date, price, or category filters to see what is coming up.
+              </p>
+              <Button variant="outline" className="mt-5" onClick={handleClearFilters}>
+                Reset filters
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {events.map((event) => (
+                <EventCard key={event.id} event={event} onBook={handleBookClick} />
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Vibrant Purple ZERO FOMO / How It Works Banner matching Attachment 2 */}
@@ -315,7 +324,6 @@ export function HomePage() {
         id="how-it-works"
         className="relative overflow-hidden bg-gradient-to-br from-[#6D1ED4] via-[#661AC9] to-[#5814B5] py-20 px-4 sm:px-6 lg:px-8"
       >
-        {/* Subtle concentric rings on top-right matching attachment */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-28 -right-24 h-96 w-96 rounded-full border border-white/15 bg-white/[0.03]"
@@ -349,6 +357,13 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <AuthPromptModal
+        isOpen={Boolean(pendingAuthEvent)}
+        onClose={() => setPendingAuthEvent(null)}
+        event={pendingAuthEvent}
+        onAuthenticated={handleAuthenticatedFromPrompt}
+      />
 
       <BookingModal
         event={selectedEventForBooking}
