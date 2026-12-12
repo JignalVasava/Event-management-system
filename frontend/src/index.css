@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --spark-bg: #0d0714;
+  --spark-card: #1b1028;
+  --spark-purple: #7c22ce;
+  --spark-deep-purple: #350b54;
+  --spark-lime: #dfff35;
+  --spark-text: #f8f7fc;
+  --spark-muted: #b4a9c5;
+  --spark-border: #382749;
+  --spark-success: #22c55e;
+  --spark-error: #ef4444;
+  --spark-warning: #f59e0b;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--spark-bg);
+  color: var(--spark-text);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.text-outline-lime {
+  color: transparent;
+  -webkit-text-stroke: 1.75px var(--spark-lime);
+}
