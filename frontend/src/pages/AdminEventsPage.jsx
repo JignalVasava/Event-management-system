@@ -1,0 +1,305 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Edit3, Plus, Search, Trash2, Users } from 'lucide-react';
+import { eventsApi } from '../api/eventsApi';
+import {
+  formatCurrencyINR,
+  formatEventDateShort,
+  getApiErrorMessage,
+  isEventStarted,
+} from '../utils/format';
+import { AddSeatsModal } from '../components/admin/AddSeatsModal';
+import { DeleteEventModal } from '../components/admin/DeleteEventModal';
+import { EventFormModal } from '../components/admin/EventFormModal';
+import { Badge } from '../components/common/Badge';
+import { Button } from '../components/common/Button';
+import { EVENT_CATEGORIES } from '../components/events/EventFilters';
+
+export function AdminEventsPage() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [seatsTarget, setSeatsTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const loadEvents = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const list = await eventsApi.getAllAdmin(false);
+      setEvents(list);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to load admin events.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadEvents();
+  }, [loadEvents]);
+
+  const filteredEvents = useMemo(() => {
+    return events.filter((evt) => {
+      const q = searchTerm.trim().toLowerCase();
+      const matchesQuery =
+        !q ||
+        evt.name.toLowerCase().includes(q) ||
+        evt.eventCode.toLowerCase().includes(q) ||
+        evt.venue.toLowerCase().includes(q);
+      const matchesCategory = !categoryFilter || evt.category === categoryFilter;
+      const started = isEventStarted(evt.eventDateTime);
+      const matchesStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'upcoming' && !started) ||
+        (statusFilter === 'past' && started);
+      return matchesQuery && matchesCategory && matchesStatus;
+    });
+  }, [events, searchTerm, categoryFilter, statusFilter]);
+
+  const handleSaved = (savedEvent, wasEditing) => {
+    setFeedback(
+      wasEditing
+        ? `Updated "${savedEvent.name}".`
+        : `Created event "${savedEvent.name}" (${savedEvent.eventCode}).`
+    );
+    loadEvents();
+  };
+
+  const handleSeatsAdded = (updatedEvent) => {
+    setEvents((prev) => prev.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+    setFeedback(
+      `Updated seat inventory for "${updatedEvent.name}" (${updatedEvent.seatsAvailable} available).`
+    );
+  };
+
+  const handleDeleted = (deletedId) => {
+    setEvents((prev) => prev.filter((e) => e.id !== deletedId));
+    setFeedback('Event removed from active listings; booking history preserved.');
+  };
+
+  return (
+    <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-spark-border pb-6">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-spark-lime">
+            Admin Console
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-bold text-spark-text">
+            Event Management
+          </h1>
+          <p className="mt-1 text-sm text-spark-muted">
+            Create events, update details, manage seat capacity, and archive past drops.
+          </p>
+        </div>
+
+        <Button
+          variant="primary"
+          onClick={() => {
+            setEditingEvent(null);
+            setFormOpen(true);
+          }}
+        >
+          <Plus className="h-4 w-4" />
+          Create Event
+        </Button>
+      </div>
+
+      {feedback && (
+        <div
+          role="status"
+          className="rounded-xl border border-spark-success/40 bg-spark-success/10 px-4 py-3 text-sm text-spark-success"
+        >
+          {feedback}
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-4 rounded-xl border border-spark-error/40 bg-spark-error/10 px-4 py-3 text-sm text-spark-error"
+        >
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={loadEvents}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {/* Search & Filter Toolbar */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 rounded-2xl border border-spark-border bg-spark-card p-4">
+        <div className="md:col-span-6 relative">
+          <label htmlFor="admin-search" className="sr-only">
+            Search events
+          </label>
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-spark-muted" />
+          <input
+            id="admin-search"
+            type="text"
+            placeholder="Search by event name, code, or venue..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full rounded-xl border border-spark-border bg-spark-bg pl-10 pr-3.5 py-2 text-sm text-spark-text placeholder:text-spark-muted/60 focus:outline-none focus:ring-2 focus:ring-spark-lime"
+          />
+        </div>
+
+        <div className="md:col-span-3">
+          <label htmlFor="admin-category-filter" className="sr-only">
+            Filter by category
+          </label>
+          <select
+            id="admin-category-filter"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text focus:outline-none focus:ring-2 focus:ring-spark-lime"
+          >
+            <option value="">All Categories</option>
+            {EVENT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="md:col-span-3">
+          <label htmlFor="admin-status-filter" className="sr-only">
+            Filter by schedule status
+          </label>
+          <select
+            id="admin-status-filter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text focus:outline-none focus:ring-2 focus:ring-spark-lime"
+          >
+            <option value="all">All Schedules</option>
+            <option value="upcoming">Upcoming Only</option>
+            <option value="past">Past Only</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Events Table */}
+      <div className="overflow-x-auto rounded-2xl border border-spark-border bg-spark-card">
+        {loading ? (
+          <div className="p-8 text-center text-sm text-spark-muted">Loading events...</div>
+        ) : filteredEvents.length === 0 ? (
+          <div className="p-10 text-center text-sm text-spark-muted">
+            No events match the current filters.
+          </div>
+        ) : (
+          <table className="min-w-full divide-y divide-spark-border text-left text-sm">
+            <thead className="bg-spark-bg/60 text-xs uppercase tracking-wider text-spark-muted">
+              <tr>
+                <th className="px-5 py-3.5 font-semibold">Event</th>
+                <th className="px-5 py-3.5 font-semibold">Category</th>
+                <th className="px-5 py-3.5 font-semibold">Schedule & Venue</th>
+                <th className="px-5 py-3.5 font-semibold">Price</th>
+                <th className="px-5 py-3.5 font-semibold">Seats</th>
+                <th className="px-5 py-3.5 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-spark-border/60">
+              {filteredEvents.map((evt) => {
+                const started = isEventStarted(evt.eventDateTime);
+                return (
+                  <tr key={evt.id} className="hover:bg-white/[0.02]">
+                    <td className="px-5 py-4">
+                      <p className="font-semibold text-spark-text">{evt.name}</p>
+                      <p className="text-xs font-mono text-spark-muted">{evt.eventCode}</p>
+                    </td>
+                    <td className="px-5 py-4">
+                      <Badge tone="purple">{evt.category}</Badge>
+                    </td>
+                    <td className="px-5 py-4 text-xs text-spark-muted space-y-1">
+                      <p className="text-spark-text">{formatEventDateShort(evt.eventDateTime)}</p>
+                      <p>{evt.venue}</p>
+                    </td>
+                    <td className="px-5 py-4 font-semibold text-spark-text">
+                      {formatCurrencyINR(evt.ticketPrice)}
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-spark-text">{evt.seatsAvailable}</span>
+                        {started ? (
+                          <Badge tone="warning">Past</Badge>
+                        ) : evt.seatsAvailable === 0 ? (
+                          <Badge tone="error">Sold Out</Badge>
+                        ) : (
+                          <Badge tone="success">Open</Badge>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSeatsTarget(evt)}
+                          aria-label={`Add seats for ${evt.name}`}
+                        >
+                          <Users className="h-3.5 w-3.5" />
+                          Add Seats
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setEditingEvent(evt);
+                            setFormOpen(true);
+                          }}
+                          aria-label={`Edit ${evt.name}`}
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleteTarget(evt)}
+                          aria-label={`Delete ${evt.name}`}
+                          className="text-spark-error hover:text-spark-error"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <EventFormModal
+        isOpen={formOpen}
+        onClose={() => setFormOpen(false)}
+        initialEvent={editingEvent}
+        onSaved={handleSaved}
+      />
+
+      <AddSeatsModal
+        event={seatsTarget}
+        isOpen={Boolean(seatsTarget)}
+        onClose={() => setSeatsTarget(null)}
+        onSeatsAdded={handleSeatsAdded}
+      />
+
+      <DeleteEventModal
+        event={deleteTarget}
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onDeleted={handleDeleted}
+      />
+    </section>
+  );
+}
