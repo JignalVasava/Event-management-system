@@ -113,7 +113,7 @@ export function ConcaveEventCarousel({ events = [], onSelectEvent }) {
     >
       {/* Concave 3D stage: inner-wall perspective */}
       <div
-        className="relative mx-auto h-[280px] sm:h-[320px] w-full max-w-6xl overflow-hidden flex items-center justify-center"
+        className="relative mx-auto h-[250px] sm:h-[268px] w-full max-w-6xl overflow-hidden flex items-center justify-center"
         style={{ perspective: '1150px' }}
       >
         <div
@@ -172,15 +172,14 @@ export function ConcaveEventCarousel({ events = [], onSelectEvent }) {
                   <img
                     src={item.imageUrl}
                     alt={item.name}
-                    loading="lazy"
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-spark-bg/95 via-spark-bg/35 to-black/20" />
 
-                {(item.badge || offset === 0) && (
+                {offset === 0 && (
                   <span className="absolute top-3 right-3 rounded-md bg-spark-lime px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-spark-bg">
-                    {item.badge || 'UP NEXT'}
+                    UP NEXT
                   </span>
                 )}
 

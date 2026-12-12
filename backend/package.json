@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "migrate": "node src/db/runMigrations.js",
     "seed:admin": "node src/db/seedAdmin.js",
+    "seed:events": "node src/db/seedEvents.js",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage"

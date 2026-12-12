@@ -137,12 +137,12 @@ export function HomePage() {
   return (
     <div>
       {/* Hero section matching Figma node 10:3 */}
-      <section className="relative overflow-hidden pt-14 pb-16 sm:pt-20 sm:pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden pt-10 pb-12 sm:pt-12 sm:pb-14 px-4 sm:px-6 lg:px-8">
         <div className="spark-ambient-glow pointer-events-none absolute inset-0" />
 
         <div className="relative mx-auto max-w-6xl text-center">
-          <div className="inline-flex items-center gap-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.25em] text-spark-muted">
-            <span className="h-[2px] w-5 bg-spark-lime" aria-hidden="true" />
+          <div className="inline-flex items-center justify-center gap-2.5 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-spark-muted">
+            <span className="h-[2px] w-5 bg-spark-lime shrink-0" aria-hidden="true" />
             <span>Your campus. Your crowd. Your moment.</span>
           </div>
 
