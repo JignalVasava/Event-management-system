@@ -6,6 +6,9 @@ const { AuthController } = require('./modules/auth/auth.controller');
 const { AuthRepository } = require('./modules/auth/auth.repository');
 const { createAuthRouter } = require('./modules/auth/auth.routes');
 const { AuthService } = require('./modules/auth/auth.service');
+const { BookingsController } = require('./modules/bookings/bookings.controller');
+const { BookingsRepository } = require('./modules/bookings/bookings.repository');
+const { BookingsService } = require('./modules/bookings/bookings.service');
 const { EventsController } = require('./modules/events/events.controller');
 const { EventsRepository } = require('./modules/events/events.repository');
 const { createAdminEventsRouter, createEventsRouter } = require('./modules/events/events.routes');
@@ -38,10 +41,14 @@ function createApp({
   const authController = new AuthController(authService);
   app.use('/api/auth', createAuthRouter(authController));
 
+  const bookingsRepository = new BookingsRepository(db);
+  const bookingsService = new BookingsService(bookingsRepository, clock);
+  const bookingsController = new BookingsController(bookingsService);
+
   const eventsRepository = new EventsRepository(db);
   const eventsService = new EventsService(eventsRepository, clock);
   const eventsController = new EventsController(eventsService);
-  app.use('/api/events', createEventsRouter(eventsController));
+  app.use('/api/events', createEventsRouter(eventsController, bookingsController));
   app.use('/api/admin/events', createAdminEventsRouter(eventsController));
 
   app.use((_req, _res, next) => {
