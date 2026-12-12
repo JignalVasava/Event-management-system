@@ -6,6 +6,10 @@ const { AuthController } = require('./modules/auth/auth.controller');
 const { AuthRepository } = require('./modules/auth/auth.repository');
 const { createAuthRouter } = require('./modules/auth/auth.routes');
 const { AuthService } = require('./modules/auth/auth.service');
+const { EventsController } = require('./modules/events/events.controller');
+const { EventsRepository } = require('./modules/events/events.repository');
+const { createAdminEventsRouter, createEventsRouter } = require('./modules/events/events.routes');
+const { EventsService } = require('./modules/events/events.service');
 const { NotFoundError } = require('./utils/AppError');
 const { systemClock } = require('./utils/clock');
 
@@ -33,6 +37,12 @@ function createApp({
   const authService = new AuthService(authRepository, clock);
   const authController = new AuthController(authService);
   app.use('/api/auth', createAuthRouter(authController));
+
+  const eventsRepository = new EventsRepository(db);
+  const eventsService = new EventsService(eventsRepository, clock);
+  const eventsController = new EventsController(eventsService);
+  app.use('/api/events', createEventsRouter(eventsController));
+  app.use('/api/admin/events', createAdminEventsRouter(eventsController));
 
   app.use((_req, _res, next) => {
     next(new NotFoundError('API endpoint not found'));
