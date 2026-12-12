@@ -1,23 +1,21 @@
 const { z } = require('zod');
 
-const bookTicketsSchema = z.object({
-  tickets: z
+function positiveWholeInt(label) {
+  return z
     .number({
-      required_error: 'Ticket quantity is required',
-      invalid_type_error: 'Ticket quantity must be a whole number',
+      required_error: `${label} is required`,
+      invalid_type_error: `${label} must be a whole number`,
     })
-    .int('Ticket quantity must be a whole number')
-    .min(1, 'Ticket quantity must be at least 1'),
+    .int(`${label} must be a whole number`)
+    .min(1, `${label} must be at least 1`);
+}
+
+const bookTicketsSchema = z.object({
+  tickets: positiveWholeInt('Ticket quantity'),
 });
 
 const addSeatsSchema = z.object({
-  seats: z
-    .number({
-      required_error: 'Seat count is required',
-      invalid_type_error: 'Seat count must be a whole number',
-    })
-    .int('Seat count must be a whole number')
-    .min(1, 'Seat count must be at least 1'),
+  seats: positiveWholeInt('Seat count'),
 });
 
 const bookingIdParamSchema = z.object({
