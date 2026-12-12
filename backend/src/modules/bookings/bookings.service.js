@@ -45,6 +45,12 @@ class BookingsService {
     this.clock = clock;
   }
 
+  assertEventNotStarted(event, nowMs, message) {
+    if (nowMs >= Date.parse(event.event_datetime)) {
+      throw new ConflictError(message, 'EVENT_ALREADY_STARTED');
+    }
+  }
+
   bookTickets({ userId, eventId, tickets }) {
     const now = this.clock.now();
     const nowIso = now.toISOString();
@@ -56,12 +62,11 @@ class BookingsService {
         throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
       }
 
-      if (nowMs >= Date.parse(event.event_datetime)) {
-        throw new ConflictError(
-          'Booking is closed because the event has already started',
-          'EVENT_ALREADY_STARTED'
-        );
-      }
+      this.assertEventNotStarted(
+        event,
+        nowMs,
+        'Booking is closed because the event has already started'
+      );
 
       const updatedRows = this.bookingsRepository.decrementSeatsIfAvailable(
         eventId,
@@ -145,12 +150,11 @@ class BookingsService {
         throw new NotFoundError('Associated event not found', 'EVENT_NOT_FOUND');
       }
 
-      if (nowMs >= Date.parse(event.event_datetime)) {
-        throw new ConflictError(
-          'Bookings cannot be cancelled once the event has started',
-          'EVENT_ALREADY_STARTED'
-        );
-      }
+      this.assertEventNotStarted(
+        event,
+        nowMs,
+        'Bookings cannot be cancelled once the event has started'
+      );
 
       const cancelledRows = this.bookingsRepository.markBookingCancelled(
         bookingId,
