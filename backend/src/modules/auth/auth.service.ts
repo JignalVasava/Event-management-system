@@ -1,9 +1,9 @@
 import bcrypt from 'bcrypt';
-import jwt, { SignOptions } from 'jsonwebtoken';
 import { loadEnv } from '../../config/env';
 import { SafeUser, UserEntity } from '../../types/domain';
 import { ConflictError, NotFoundError, UnauthorizedError } from '../../utils/AppError';
 import { Clock, systemClock } from '../../utils/clock';
+import { signAuthToken } from '../../utils/jwt';
 import { AuthRepository } from './auth.repository';
 import { LoginInput, RegisterInput } from './auth.schemas';
 
@@ -51,19 +51,12 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
     }
 
-    const { jwtSecret, jwtExpiresIn } = loadEnv();
-    const token = jwt.sign(
-      {
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-      jwtSecret,
-      {
-        subject: String(user.id),
-        expiresIn: jwtExpiresIn as SignOptions['expiresIn'],
-      }
-    );
+    const token = signAuthToken({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    });
 
     return {
       token,
