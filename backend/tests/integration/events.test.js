@@ -405,5 +405,74 @@ describe('Events Management & Search API', () => {
         .set('Authorization', `Bearer ${adminToken}`);
       expect(missingDel.status).toBe(404);
     });
+
+    it('returns soft-deleted events in GET /api/admin/events only when includeDeleted=true', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(sampleEvent);
+
+      await request(app)
+        .delete(`/api/events/${created.body.event.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      const activeOnly = await request(app)
+        .get('/api/admin/events')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(activeOnly.status).toBe(200);
+      expect(activeOnly.body.events).toHaveLength(0);
+
+      const withDeleted = await request(app)
+        .get('/api/admin/events?includeDeleted=true')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(withDeleted.status).toBe(200);
+      expect(withDeleted.body.events).toHaveLength(1);
+      expect(withDeleted.body.events[0].deletedAt).toBeTruthy();
+    });
+  });
+
+  describe('POST /api/events/upload-image', () => {
+    it('allows ADMIN to upload a valid PNG image and serves it statically', async () => {
+      const tinyPngBase64 =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+      const res = await request(app)
+        .post('/api/events/upload-image')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          filename: 'poster.png',
+          mimeType: 'image/png',
+          dataBase64: tinyPngBase64,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.imageUrl).toMatch(/\/uploads\/.+\.png$/);
+
+      const uploadedPath = new URL(res.body.imageUrl).pathname;
+      const fetchRes = await request(app).get(uploadedPath);
+      expect(fetchRes.status).toBe(200);
+    });
+
+    it('rejects non-admin image uploads with 403 and invalid mime types with 400', async () => {
+      const userRes = await request(app)
+        .post('/api/events/upload-image')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          filename: 'poster.png',
+          mimeType: 'image/png',
+          dataBase64: 'AAAA',
+        });
+      expect(userRes.status).toBe(403);
+
+      const badMime = await request(app)
+        .post('/api/events/upload-image')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          filename: 'script.svg',
+          mimeType: 'image/svg+xml',
+          dataBase64: 'AAAA',
+        });
+      expect(badMime.status).toBe(400);
+    });
   });
 });

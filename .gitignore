@@ -21,6 +21,7 @@ frontend/.env
 *.sqlite-shm
 *.sqlite-wal
 backend/data/
+backend/uploads/
 
 # Test coverage & artifacts
 coverage/
