@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Edit3, Plus, Search, Trash2, Users } from 'lucide-react';
+import { Edit3, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import { eventsApi } from '../api/eventsApi';
 import {
   formatCurrencyINR,
@@ -7,6 +7,7 @@ import {
   getApiErrorMessage,
   isEventStarted,
 } from '../utils/format';
+import { broadcastInventoryChange, subscribeInventoryChange } from '../utils/inventorySync';
 import { AddSeatsModal } from '../components/admin/AddSeatsModal';
 import { DeleteEventModal } from '../components/admin/DeleteEventModal';
 import { EventFormModal } from '../components/admin/EventFormModal';
@@ -57,6 +58,10 @@ export function AdminEventsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
@@ -80,8 +85,62 @@ export function AdminEventsPage() {
     loadEvents();
   }, [loadEvents]);
 
+  useEffect(() => {
+    const unsubscribe = subscribeInventoryChange((change) => {
+      if (change?.type === 'SEATS_CHANGED' && typeof change.seatsAvailable === 'number') {
+        const targetId = Number(change.eventId);
+        setEvents((prev) =>
+          prev.map((evt) =>
+            Number(evt.id) === targetId ? { ...evt, seatsAvailable: change.seatsAvailable } : evt
+          )
+        );
+      }
+    });
+
+    const handleFocus = () => {
+      loadEvents();
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [loadEvents]);
+
+  const filterValidationError = useMemo(() => {
+    if (startDate && endDate && Date.parse(`${startDate}T00:00:00`) > Date.parse(`${endDate}T23:59:59`)) {
+      return 'From date cannot be later than To date.';
+    }
+    if (minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice)) {
+      return 'Min price cannot be greater than Max price.';
+    }
+    return '';
+  }, [startDate, endDate, minPrice, maxPrice]);
+
+  const hasActiveFilters = Boolean(
+    searchTerm || categoryFilter || statusFilter !== 'all' || startDate || endDate || minPrice !== '' || maxPrice !== ''
+  );
+
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setCategoryFilter('');
+    setStatusFilter('all');
+    setStartDate('');
+    setEndDate('');
+    setMinPrice('');
+    setMaxPrice('');
+  };
+
   const filteredEvents = useMemo(() => {
+    if (filterValidationError) return [];
+
     const now = new Date();
+    const startMs = startDate ? new Date(`${startDate}T00:00:00`).getTime() : null;
+    const endMs = endDate ? new Date(`${endDate}T23:59:59.999`).getTime() : null;
+    const minPriceNum = minPrice !== '' ? Number(minPrice) : null;
+    const maxPriceNum = maxPrice !== '' ? Number(maxPrice) : null;
+
     const filtered = events.filter((evt) => {
       const q = searchTerm.trim().toLowerCase();
       const matchesQuery =
@@ -104,11 +163,37 @@ export function AdminEventsPage() {
         matchesStatus = !isCancelled && started;
       }
 
-      return matchesQuery && matchesCategory && matchesStatus;
+      const eventMs = Date.parse(evt.eventDateTime);
+      const matchesStartDate = startMs === null || (!Number.isNaN(eventMs) && eventMs >= startMs);
+      const matchesEndDate = endMs === null || (!Number.isNaN(eventMs) && eventMs <= endMs);
+
+      const price = Number(evt.ticketPrice);
+      const matchesMinPrice = minPriceNum === null || price >= minPriceNum;
+      const matchesMaxPrice = maxPriceNum === null || price <= maxPriceNum;
+
+      return (
+        matchesQuery &&
+        matchesCategory &&
+        matchesStatus &&
+        matchesStartDate &&
+        matchesEndDate &&
+        matchesMinPrice &&
+        matchesMaxPrice
+      );
     });
 
     return sortAdminEvents(filtered, now);
-  }, [events, searchTerm, categoryFilter, statusFilter]);
+  }, [
+    events,
+    searchTerm,
+    categoryFilter,
+    statusFilter,
+    startDate,
+    endDate,
+    minPrice,
+    maxPrice,
+    filterValidationError,
+  ]);
 
   const handleSaved = (savedEvent, wasEditing) => {
     setFeedback(
@@ -121,6 +206,11 @@ export function AdminEventsPage() {
 
   const handleSeatsAdded = (updatedEvent) => {
     setEvents((prev) => prev.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+    broadcastInventoryChange({
+      type: 'SEATS_CHANGED',
+      eventId: updatedEvent.id,
+      seatsAvailable: updatedEvent.seatsAvailable,
+    });
     setFeedback(
       `Updated seat inventory for "${updatedEvent.name}" (${updatedEvent.seatsAvailable} available).`
     );
@@ -128,12 +218,8 @@ export function AdminEventsPage() {
 
   const handleDeleted = (deletedId) => {
     const deletedAt = new Date().toISOString();
-    setEvents((prev) =>
-      prev.map((e) => (e.id === deletedId ? { ...e, deletedAt } : e))
-    );
-    setFeedback(
-      'Event cancelled and moved to Cancelled Events; booking history preserved.'
-    );
+    setEvents((prev) => prev.map((e) => (e.id === deletedId ? { ...e, deletedAt } : e)));
+    setFeedback('Event cancelled and moved to Cancelled Events; booking history preserved.');
   };
 
   return (
@@ -185,57 +271,132 @@ export function AdminEventsPage() {
       )}
 
       {/* Search & Filter Toolbar */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 rounded-2xl border border-spark-border bg-spark-card p-4">
-        <div className="md:col-span-6 relative">
-          <label htmlFor="admin-search" className="sr-only">
-            Search events
-          </label>
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-spark-muted" />
-          <input
-            id="admin-search"
-            type="text"
-            placeholder="Search by event name, code, or venue..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-xl border border-spark-border bg-spark-bg pl-10 pr-3.5 py-2 text-sm text-spark-text placeholder:text-spark-muted/60 focus:outline-none focus:ring-2 focus:ring-spark-lime"
-          />
+      <div className="rounded-2xl border border-spark-border bg-spark-card p-4 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div className="md:col-span-6 relative">
+            <label htmlFor="admin-search" className="sr-only">
+              Search events
+            </label>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-spark-muted" />
+            <input
+              id="admin-search"
+              type="text"
+              placeholder="Search by event name, code, or venue..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full rounded-xl border border-spark-border bg-spark-bg pl-10 pr-3.5 py-2 text-sm text-spark-text placeholder:text-spark-muted/60 focus:outline-none focus:ring-2 focus:ring-spark-lime"
+            />
+          </div>
+
+          <div className="md:col-span-3">
+            <label htmlFor="admin-category-filter" className="sr-only">
+              Filter by category
+            </label>
+            <select
+              id="admin-category-filter"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text focus:outline-none focus:ring-2 focus:ring-spark-lime"
+            >
+              <option value="">All Categories</option>
+              {EVENT_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-3">
+            <label htmlFor="admin-status-filter" className="sr-only">
+              Filter by schedule status
+            </label>
+            <select
+              id="admin-status-filter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text focus:outline-none focus:ring-2 focus:ring-spark-lime"
+            >
+              <option value="all">All Schedules</option>
+              <option value="upcoming">Upcoming Only</option>
+              <option value="past">Past Only</option>
+              <option value="cancelled">Cancelled Events</option>
+            </select>
+          </div>
         </div>
 
-        <div className="md:col-span-3">
-          <label htmlFor="admin-category-filter" className="sr-only">
-            Filter by category
-          </label>
-          <select
-            id="admin-category-filter"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text focus:outline-none focus:ring-2 focus:ring-spark-lime"
-          >
-            <option value="">All Categories</option>
-            {EVENT_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div className="lg:col-span-2">
+            <label htmlFor="admin-start-date" className="block text-xs text-spark-muted mb-1">
+              From date
+            </label>
+            <input
+              id="admin-start-date"
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text focus:outline-none focus:ring-2 focus:ring-spark-lime"
+            />
+          </div>
+
+          <div className="lg:col-span-2">
+            <label htmlFor="admin-end-date" className="block text-xs text-spark-muted mb-1">
+              To date
+            </label>
+            <input
+              id="admin-end-date"
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text focus:outline-none focus:ring-2 focus:ring-spark-lime"
+            />
+          </div>
+
+          <div className="lg:col-span-2">
+            <label htmlFor="admin-min-price" className="block text-xs text-spark-muted mb-1">
+              Min price (₹)
+            </label>
+            <input
+              id="admin-min-price"
+              type="number"
+              min="0"
+              placeholder="0"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+              className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text placeholder:text-spark-muted/60 focus:outline-none focus:ring-2 focus:ring-spark-lime"
+            />
+          </div>
+
+          <div className="lg:col-span-2">
+            <label htmlFor="admin-max-price" className="block text-xs text-spark-muted mb-1">
+              Max price (₹)
+            </label>
+            <input
+              id="admin-max-price"
+              type="number"
+              min="0"
+              placeholder="2000"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text placeholder:text-spark-muted/60 focus:outline-none focus:ring-2 focus:ring-spark-lime"
+            />
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-4 flex items-center justify-end gap-2">
+            {hasActiveFilters && (
+              <Button type="button" variant="ghost" size="sm" onClick={handleClearFilters}>
+                <X className="h-4 w-4" />
+                Clear filters
+              </Button>
+            )}
+          </div>
         </div>
 
-        <div className="md:col-span-3">
-          <label htmlFor="admin-status-filter" className="sr-only">
-            Filter by schedule status
-          </label>
-          <select
-            id="admin-status-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text focus:outline-none focus:ring-2 focus:ring-spark-lime"
-          >
-            <option value="all">All Schedules</option>
-            <option value="upcoming">Upcoming Only</option>
-            <option value="past">Past Only</option>
-            <option value="cancelled">Cancelled Events</option>
-          </select>
-        </div>
+        {filterValidationError && (
+          <p role="alert" className="text-xs text-spark-error">
+            {filterValidationError}
+          </p>
+        )}
       </div>
 
       {/* Events Table */}

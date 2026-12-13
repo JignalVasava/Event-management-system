@@ -10,6 +10,7 @@ import {
   getApiErrorMessage,
   isEventStarted,
 } from '../utils/format';
+import { broadcastInventoryChange, subscribeInventoryChange } from '../utils/inventorySync';
 import { AuthPromptModal } from '../components/auth/AuthPromptModal';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
@@ -54,6 +55,32 @@ export function EventDetailsPage() {
   useEffect(() => {
     loadEvent();
   }, [loadEvent]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeInventoryChange((change) => {
+      if (
+        change?.type === 'SEATS_CHANGED' &&
+        Number(change.eventId) === Number(id) &&
+        typeof change.seatsAvailable === 'number'
+      ) {
+        setEvent((prev) =>
+          prev ? { ...prev, seatsAvailable: change.seatsAvailable } : prev
+        );
+      }
+    });
+
+    const handleFocus = () => {
+      if (isAuthenticated) {
+        loadEvent();
+      }
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [id, isAuthenticated, loadEvent]);
 
   if (loading) {
     return (
@@ -241,6 +268,11 @@ export function EventDetailsPage() {
             setEvent((prev) =>
               prev ? { ...prev, seatsAvailable: result.event.seatsAvailable } : prev
             );
+            broadcastInventoryChange({
+              type: 'SEATS_CHANGED',
+              eventId: result.event.id ?? Number(id),
+              seatsAvailable: result.event.seatsAvailable,
+            });
           }
         }}
         onRefreshEvent={loadEvent}

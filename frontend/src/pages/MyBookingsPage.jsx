@@ -8,6 +8,7 @@ import {
   getApiErrorMessage,
   isEventStarted,
 } from '../utils/format';
+import { broadcastInventoryChange } from '../utils/inventorySync';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
@@ -42,7 +43,14 @@ export function MyBookingsPage() {
     setCancelling(true);
     setError('');
     try {
-      await bookingsApi.cancel(bookingToCancel.id);
+      const result = await bookingsApi.cancel(bookingToCancel.id);
+      if (typeof result?.event?.seatsAvailable === 'number') {
+        broadcastInventoryChange({
+          type: 'SEATS_CHANGED',
+          eventId: result.event.id ?? bookingToCancel.eventId,
+          seatsAvailable: result.event.seatsAvailable,
+        });
+      }
       setStatusMessage(
         `Cancelled booking for ${bookingToCancel.event.name}. Your seats have been released.`
       );

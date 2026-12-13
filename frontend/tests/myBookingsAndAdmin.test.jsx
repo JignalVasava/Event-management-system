@@ -5,6 +5,7 @@ import { bookingsApi } from '../src/api/bookingsApi.js';
 import { eventsApi } from '../src/api/eventsApi.js';
 import { AdminEventsPage, sortAdminEvents } from '../src/pages/AdminEventsPage.jsx';
 import { MyBookingsPage } from '../src/pages/MyBookingsPage.jsx';
+import { broadcastInventoryChange } from '../src/utils/inventorySync.js';
 
 vi.mock('../src/api/bookingsApi.js', () => ({
   bookingsApi: {
@@ -258,6 +259,140 @@ describe('MyBookingsPage & AdminEventsPage', () => {
 
     await waitFor(() => {
       expect(eventsApi.addSeats).toHaveBeenCalledWith(1, 25);
+    });
+  }, 15000);
+
+  it('filters AdminEventsPage by date range and price range, validates ranges, and clears filters', async () => {
+    const user = userEvent.setup();
+    const events = [
+      {
+        id: 10,
+        eventCode: 'SPK-RNG-1',
+        name: 'Winter Acoustic Set',
+        description: 'Acoustic music',
+        venue: 'Lawn A',
+        category: 'Concert',
+        eventDateTime: '2026-12-20T10:00:00.000Z',
+        ticketPrice: 150,
+        seatsAvailable: 50,
+        imageUrl: '',
+        deletedAt: null,
+      },
+      {
+        id: 11,
+        eventCode: 'SPK-RNG-2',
+        name: 'Year-End Tech Summit',
+        description: 'Tech talks',
+        venue: 'Auditorium',
+        category: 'Conference',
+        eventDateTime: '2026-12-26T10:00:00.000Z',
+        ticketPrice: 500,
+        seatsAvailable: 80,
+        imageUrl: '',
+        deletedAt: null,
+      },
+      {
+        id: 12,
+        eventCode: 'SPK-RNG-3',
+        name: 'New Year Gala',
+        description: 'Grand gala',
+        venue: 'Main Arena',
+        category: 'Concert',
+        eventDateTime: '2027-01-05T10:00:00.000Z',
+        ticketPrice: 1200,
+        seatsAvailable: 120,
+        imageUrl: '',
+        deletedAt: null,
+      },
+    ];
+
+    eventsApi.getAllAdmin.mockResolvedValue(events);
+
+    render(
+      <MemoryRouter>
+        <AdminEventsPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Winter Acoustic Set')).toBeInTheDocument();
+      expect(screen.getByText('Year-End Tech Summit')).toBeInTheDocument();
+      expect(screen.getByText('New Year Gala')).toBeInTheDocument();
+    });
+
+    // Invalid date range shows validation error
+    const fromDateInput = screen.getByLabelText(/From date/i);
+    const toDateInput = screen.getByLabelText(/To date/i);
+    await user.type(fromDateInput, '2026-12-28');
+    await user.type(toDateInput, '2026-12-20');
+    expect(screen.getByRole('alert')).toHaveTextContent('From date cannot be later than To date.');
+
+    // Valid date range filters to Year-End Tech Summit
+    await user.clear(fromDateInput);
+    await user.type(fromDateInput, '2026-12-24');
+    await user.clear(toDateInput);
+    await user.type(toDateInput, '2026-12-28');
+
+    expect(screen.queryByText('Winter Acoustic Set')).not.toBeInTheDocument();
+    expect(screen.getByText('Year-End Tech Summit')).toBeInTheDocument();
+    expect(screen.queryByText('New Year Gala')).not.toBeInTheDocument();
+
+    // Clear filters restores all
+    await user.click(screen.getByRole('button', { name: /Clear filters/i }));
+    expect(screen.getByText('Winter Acoustic Set')).toBeInTheDocument();
+    expect(screen.getByText('New Year Gala')).toBeInTheDocument();
+
+    // Invalid price range shows validation error
+    const minPriceInput = screen.getByLabelText(/Min price/i);
+    const maxPriceInput = screen.getByLabelText(/Max price/i);
+    await user.type(minPriceInput, '900');
+    await user.type(maxPriceInput, '400');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Min price cannot be greater than Max price.'
+    );
+
+    // Valid price range filters to Year-End Tech Summit
+    await user.clear(minPriceInput);
+    await user.type(minPriceInput, '300');
+    await user.clear(maxPriceInput);
+    await user.type(maxPriceInput, '800');
+
+    expect(screen.queryByText('Winter Acoustic Set')).not.toBeInTheDocument();
+    expect(screen.getByText('Year-End Tech Summit')).toBeInTheDocument();
+    expect(screen.queryByText('New Year Gala')).not.toBeInTheDocument();
+  });
+
+  it('updates AdminEventsPage seat counts immediately on inventory sync event', async () => {
+    eventsApi.getAllAdmin.mockResolvedValue([
+      {
+        id: 21,
+        eventCode: 'SPK-SYNC-1',
+        name: 'Sync Live Concert',
+        description: 'Live concert',
+        venue: 'Main Arena',
+        category: 'Concert',
+        eventDateTime: futureDate,
+        ticketPrice: 450,
+        seatsAvailable: 40,
+        imageUrl: '',
+        deletedAt: null,
+      },
+    ]);
+
+    render(
+      <MemoryRouter>
+        <AdminEventsPage />
+      </MemoryRouter>
+    );
+
+    const row = await screen.findByText('Sync Live Concert');
+    const tableRow = row.closest('tr');
+    expect(within(tableRow).getByText('40')).toBeInTheDocument();
+
+    broadcastInventoryChange({ type: 'SEATS_CHANGED', eventId: 21, seatsAvailable: 35 });
+
+    await waitFor(() => {
+      expect(within(tableRow).getByText('35')).toBeInTheDocument();
     });
   });
 });

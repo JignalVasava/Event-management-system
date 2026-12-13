@@ -77,6 +77,10 @@ export function BookingModal({ event, isOpen, onClose, onBookingSuccess, onRefre
                 {formatCurrencyINR(confirmedBooking.totalPrice)}
               </span>
             </p>
+            <p className="mt-2 text-xs text-spark-muted">
+              Remaining seats for this event:{' '}
+              <span className="font-semibold text-spark-text">{event.seatsAvailable}</span>
+            </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link to="/bookings" onClick={onClose}>

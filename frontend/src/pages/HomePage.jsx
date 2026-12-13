@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { eventsApi } from '../api/eventsApi';
 import { filterPublicEvents, PUBLIC_SHOWCASE_EVENTS } from '../data/publicEvents';
 import { useAuth } from '../hooks/useAuth';
 import { getApiErrorMessage } from '../utils/format';
+import { broadcastInventoryChange, subscribeInventoryChange } from '../utils/inventorySync';
 import { AuthPromptModal } from '../components/auth/AuthPromptModal';
 import { ConcaveEventCarousel } from '../components/carousel/ConcaveEventCarousel';
 import { Button } from '../components/common/Button';
@@ -56,8 +57,11 @@ export function HomePage() {
   const [error, setError] = useState('');
   const [selectedEventForBooking, setSelectedEventForBooking] = useState(null);
   const [pendingAuthEvent, setPendingAuthEvent] = useState(null);
+  const requestSeqRef = useRef(0);
 
   const loadUpcoming = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
+
     if (!isAuthenticated) {
       setEvents(PUBLIC_SHOWCASE_EVENTS);
       setCarouselEvents([]);
@@ -70,18 +74,53 @@ export function HomePage() {
     setError('');
     try {
       const list = await eventsApi.getUpcoming();
+      if (seq !== requestSeqRef.current) return;
       setEvents(list);
       setCarouselEvents(list);
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       setError(getApiErrorMessage(err, 'Unable to load upcoming events.'));
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [isAuthenticated]);
 
   useEffect(() => {
     loadUpcoming();
   }, [loadUpcoming]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeInventoryChange((change) => {
+      if (change?.type === 'SEATS_CHANGED' && typeof change.seatsAvailable === 'number') {
+        const targetId = Number(change.eventId);
+        requestSeqRef.current += 1;
+        setEvents((prev) =>
+          prev.map((evt) =>
+            Number(evt.id) === targetId ? { ...evt, seatsAvailable: change.seatsAvailable } : evt
+          )
+        );
+        setSelectedEventForBooking((prev) =>
+          prev && Number(prev.id) === targetId
+            ? { ...prev, seatsAvailable: change.seatsAvailable }
+            : prev
+        );
+      }
+    });
+
+    const handleFocus = () => {
+      if (isAuthenticated) {
+        loadUpcoming();
+      }
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [isAuthenticated, loadUpcoming]);
 
   useEffect(() => {
     if (location.hash) {
@@ -116,16 +155,21 @@ export function HomePage() {
       return;
     }
 
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     setError('');
     try {
       const hasFilters = Object.values(query).some((v) => v !== '');
       const list = hasFilters ? await eventsApi.search(query) : await eventsApi.getUpcoming();
+      if (seq !== requestSeqRef.current) return;
       setEvents(list);
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       setError(getApiErrorMessage(err, 'Failed to filter events.'));
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -139,8 +183,8 @@ export function HomePage() {
       navigate(`/events/${item.id}`);
       return;
     }
-    const matched = PUBLIC_SHOWCASE_EVENTS.find(
-      (evt) => evt.name.toLowerCase().includes(item.name.toLowerCase())
+    const matched = PUBLIC_SHOWCASE_EVENTS.find((evt) =>
+      evt.name.toLowerCase().includes(item.name.toLowerCase())
     );
     if (matched) {
       navigate(`/events/${matched.id}`);
@@ -159,12 +203,15 @@ export function HomePage() {
 
   const handleAuthenticatedFromPrompt = async () => {
     const targetEvent = pendingAuthEvent;
+    const seq = ++requestSeqRef.current;
     try {
       const latestEvents = await eventsApi.getUpcoming();
-      setEvents(latestEvents);
-      setCarouselEvents(latestEvents);
+      if (seq === requestSeqRef.current) {
+        setEvents(latestEvents);
+        setCarouselEvents(latestEvents);
+      }
       const matched =
-        latestEvents.find((e) => e.id === targetEvent?.id) ||
+        latestEvents.find((e) => Number(e.id) === Number(targetEvent?.id)) ||
         latestEvents.find((e) => e.eventCode === targetEvent?.eventCode) ||
         targetEvent;
       if (matched) {
@@ -179,22 +226,41 @@ export function HomePage() {
 
   const handleBookingSuccess = (result) => {
     const updatedSeats = result?.event?.seatsAvailable;
-    const bookedEventId = result?.event?.id;
+    const bookedEventId = Number(result?.event?.id);
     if (typeof updatedSeats === 'number' && bookedEventId) {
+      requestSeqRef.current += 1;
       setEvents((prev) =>
-        prev.map((evt) => (evt.id === bookedEventId ? { ...evt, seatsAvailable: updatedSeats } : evt))
+        prev.map((evt) =>
+          Number(evt.id) === bookedEventId ? { ...evt, seatsAvailable: updatedSeats } : evt
+        )
+      );
+      setCarouselEvents((prev) =>
+        prev.map((evt) =>
+          Number(evt.id) === bookedEventId ? { ...evt, seatsAvailable: updatedSeats } : evt
+        )
       );
       setSelectedEventForBooking((prev) =>
-        prev && prev.id === bookedEventId ? { ...prev, seatsAvailable: updatedSeats } : prev
+        prev && Number(prev.id) === bookedEventId
+          ? { ...prev, seatsAvailable: updatedSeats }
+          : prev
       );
+      broadcastInventoryChange({
+        type: 'SEATS_CHANGED',
+        eventId: bookedEventId,
+        seatsAvailable: updatedSeats,
+      });
     }
   };
 
   const refreshSingleEvent = async (eventId) => {
     try {
       const latest = await eventsApi.getById(eventId);
-      setEvents((prev) => prev.map((evt) => (evt.id === eventId ? latest : evt)));
-      setSelectedEventForBooking((prev) => (prev && prev.id === eventId ? latest : prev));
+      setEvents((prev) =>
+        prev.map((evt) => (Number(evt.id) === Number(eventId) ? latest : evt))
+      );
+      setSelectedEventForBooking((prev) =>
+        prev && Number(prev.id) === Number(eventId) ? latest : prev
+      );
     } catch {
       // Ignore secondary refresh error
     }

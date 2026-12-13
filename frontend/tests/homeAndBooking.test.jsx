@@ -220,4 +220,52 @@ describe('Event Discovery, Card States & Booking Modal', () => {
       expect(onBookingSuccess).toHaveBeenCalled();
     });
   });
+
+  it('immediately updates HomePage EventCard seat count after booking without refreshing', async () => {
+    const user = userEvent.setup();
+    eventsApi.getUpcoming.mockResolvedValueOnce([sampleEvents[0]]);
+    bookingsApi.book.mockResolvedValueOnce({
+      booking: { id: 99, tickets: 2, totalPrice: 800, status: 'confirmed' },
+      event: { id: 1, seatsAvailable: 10 },
+    });
+
+    const authValue = {
+      user: { id: 1, name: 'Student', email: 's@campus.edu', role: 'USER' },
+      token: 'jwt',
+      loading: false,
+      isAuthenticated: true,
+      isAdmin: false,
+    };
+
+    render(
+      <AuthContext.Provider value={authValue}>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('12 seats available')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getAllByRole('button', { name: /Book Tickets/i })[0]);
+    await user.click(screen.getByRole('button', { name: /Increase ticket quantity/i }));
+    await user.click(screen.getByRole('button', { name: /Confirm Booking/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Booking Confirmed!/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          (_, element) =>
+            element?.tagName === 'P' &&
+            /Remaining seats for this event:\s*10/i.test(element.textContent || '')
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByText('10 seats available')).toBeInTheDocument();
+    });
+
+    // Ensure seat update happened immediately without needing another full getUpcoming reload
+    expect(eventsApi.getUpcoming).toHaveBeenCalledTimes(1);
+  });
 });
