@@ -1356,3 +1356,19 @@ Prioritize fidelity to the attached reference images over introducing new design
 
 
 Export and place all unedited AI conversation transcripts used during this assessment in this directory (`.md`, `.json`, `.jsonl`, or `.txt`), or include a file listing public share links as required by the assessment guidelines.
+
+PROMPT :  i want you to move with other phases and also i mentioned in the prompt about the technology that i want techstack , it should be js not ts , react.js as frontend and node.js as backend
+
+---prompt regarding updating UI
+
+1.  1. above all the event cards 1st attchments's text should be shown , and when user clicks on the filter then all the filters should be shown  , 2. footer section should be like 2nd attchment and remove existing footer
+
+2.  there is one change i want in the application , when user is not logged in then event card should be shown but when user clicks on book ticket then sign in / login should be shown for the user who are not logged in / signed in else both should be shown
+
+3. admin dashboard said we can find past events as well but didn't find any , add some of pastevents as well , and in admin dashboard i can see My tickets section as well i only want to remove that section from admin dashboard , in admin dashoboard - need to add image URL , i want another option of uploading image beside URL , and when i delete event then i want another section where cancelled event are shown - want it in drop down section with title like "cancelled event" and all the cancelled events would be shown and when i click on all schedules then cancelled events would not be shown and all the events besides it would be shown (both upcoming and current) would be shown 
+
+4. the order of events in admin dashboard : 1st current events then upcoming events and at last past events should be shown
+
+5. implement following changes : 1. event can only be searched using name, venue ,category right now , want to implement search using date range and price range as well in admin section , 2. I noticed this issue that when i book tickect then the count changes on refresh , could we do something that would change the counts immediately like i don't have to refresh page ? ,
+
+6. remove the seach by price in admin section only
