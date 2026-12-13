@@ -51,16 +51,16 @@ Command: `npm run test:coverage` (inside `frontend/`)
 - `tests/authPages.test.jsx` (`5/5` passed): `ProtectedRoute` redirect to `/login`, `AdminRoute` non-admin redirect & admin pass-through, `LoginPage` validation/password toggle/backend error display, `RegisterPage` submission & redirect.
 - `tests/homeAndBooking.test.jsx` (`5/5` passed): Public event cards & Sign In modal on unauthenticated Book click, sold-out & past event disabled buttons, upcoming fetch error/retry & search filter execution, `BookingModal` quantity bounds, dynamic total price calculation, conflict error refresh, booking confirmation, and immediate `HomePage` card seat update without refreshing.
 - `tests/eventDetailsAndDelete.test.jsx` (`3/3` passed): `EventDetailsPage` split-screen metadata rendering, `ConcaveEventCarousel` prev/next/pause controls, `DeleteEventModal` soft deletion.
-- `tests/myBookingsAndAdmin.test.jsx` (`5/5` passed): `MyBookingsPage` cancellation eligibility (only confirmed upcoming bookings) + confirmation dialog, `AdminEventsPage` schedule ordering (`Current -> Upcoming -> Past`), event creation, image upload beside URL, past & `Cancelled Events` dropdown filtering, date/price range filtering with validation and reset, add-seats modals, and immediate inventory sync updates.
+- `tests/myBookingsAndAdmin.test.jsx` (`5/5` passed): `MyBookingsPage` cancellation eligibility (only confirmed upcoming bookings) + confirmation dialog, `AdminEventsPage` schedule ordering (`Current -> Upcoming -> Past`), event creation, image upload beside URL, past & `Cancelled Events` dropdown filtering, date range filtering (without price filters) with validation and reset, add-seats modals, and immediate inventory sync updates.
 
 ### Frontend Coverage Summary (`vitest --coverage`)
 
 | Metric | Coverage |
 | :--- | :--- |
-| **Statements** | `81.59%` |
-| **Branches** | `74.46%` |
-| **Functions** | `54.87%` |
-| **Lines** | `81.59%` |
+| **Statements** | `81.6%` |
+| **Branches** | `73.54%` |
+| **Functions** | `54.32%` |
+| **Lines** | `81.6%` |
 
 ---
 

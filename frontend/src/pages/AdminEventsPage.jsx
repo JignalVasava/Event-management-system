@@ -60,8 +60,6 @@ export function AdminEventsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
@@ -112,14 +110,11 @@ export function AdminEventsPage() {
     if (startDate && endDate && Date.parse(`${startDate}T00:00:00`) > Date.parse(`${endDate}T23:59:59`)) {
       return 'From date cannot be later than To date.';
     }
-    if (minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice)) {
-      return 'Min price cannot be greater than Max price.';
-    }
     return '';
-  }, [startDate, endDate, minPrice, maxPrice]);
+  }, [startDate, endDate]);
 
   const hasActiveFilters = Boolean(
-    searchTerm || categoryFilter || statusFilter !== 'all' || startDate || endDate || minPrice !== '' || maxPrice !== ''
+    searchTerm || categoryFilter || statusFilter !== 'all' || startDate || endDate
   );
 
   const handleClearFilters = () => {
@@ -128,8 +123,6 @@ export function AdminEventsPage() {
     setStatusFilter('all');
     setStartDate('');
     setEndDate('');
-    setMinPrice('');
-    setMaxPrice('');
   };
 
   const filteredEvents = useMemo(() => {
@@ -138,8 +131,6 @@ export function AdminEventsPage() {
     const now = new Date();
     const startMs = startDate ? new Date(`${startDate}T00:00:00`).getTime() : null;
     const endMs = endDate ? new Date(`${endDate}T23:59:59.999`).getTime() : null;
-    const minPriceNum = minPrice !== '' ? Number(minPrice) : null;
-    const maxPriceNum = maxPrice !== '' ? Number(maxPrice) : null;
 
     const filtered = events.filter((evt) => {
       const q = searchTerm.trim().toLowerCase();
@@ -167,18 +158,12 @@ export function AdminEventsPage() {
       const matchesStartDate = startMs === null || (!Number.isNaN(eventMs) && eventMs >= startMs);
       const matchesEndDate = endMs === null || (!Number.isNaN(eventMs) && eventMs <= endMs);
 
-      const price = Number(evt.ticketPrice);
-      const matchesMinPrice = minPriceNum === null || price >= minPriceNum;
-      const matchesMaxPrice = maxPriceNum === null || price <= maxPriceNum;
-
       return (
         matchesQuery &&
         matchesCategory &&
         matchesStatus &&
         matchesStartDate &&
-        matchesEndDate &&
-        matchesMinPrice &&
-        matchesMaxPrice
+        matchesEndDate
       );
     });
 
@@ -190,8 +175,6 @@ export function AdminEventsPage() {
     statusFilter,
     startDate,
     endDate,
-    minPrice,
-    maxPrice,
     filterValidationError,
   ]);
 
@@ -326,7 +309,7 @@ export function AdminEventsPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-3">
             <label htmlFor="admin-start-date" className="block text-xs text-spark-muted mb-1">
               From date
             </label>
@@ -339,7 +322,7 @@ export function AdminEventsPage() {
             />
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-3">
             <label htmlFor="admin-end-date" className="block text-xs text-spark-muted mb-1">
               To date
             </label>
@@ -352,37 +335,7 @@ export function AdminEventsPage() {
             />
           </div>
 
-          <div className="lg:col-span-2">
-            <label htmlFor="admin-min-price" className="block text-xs text-spark-muted mb-1">
-              Min price (₹)
-            </label>
-            <input
-              id="admin-min-price"
-              type="number"
-              min="0"
-              placeholder="0"
-              value={minPrice}
-              onChange={(e) => setMinPrice(e.target.value)}
-              className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text placeholder:text-spark-muted/60 focus:outline-none focus:ring-2 focus:ring-spark-lime"
-            />
-          </div>
-
-          <div className="lg:col-span-2">
-            <label htmlFor="admin-max-price" className="block text-xs text-spark-muted mb-1">
-              Max price (₹)
-            </label>
-            <input
-              id="admin-max-price"
-              type="number"
-              min="0"
-              placeholder="2000"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
-              className="w-full rounded-xl border border-spark-border bg-spark-bg px-3 py-2 text-sm text-spark-text placeholder:text-spark-muted/60 focus:outline-none focus:ring-2 focus:ring-spark-lime"
-            />
-          </div>
-
-          <div className="sm:col-span-2 lg:col-span-4 flex items-center justify-end gap-2">
+          <div className="sm:col-span-2 lg:col-span-6 flex items-center justify-end gap-2">
             {hasActiveFilters && (
               <Button type="button" variant="ghost" size="sm" onClick={handleClearFilters}>
                 <X className="h-4 w-4" />

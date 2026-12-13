@@ -262,7 +262,7 @@ describe('MyBookingsPage & AdminEventsPage', () => {
     });
   }, 15000);
 
-  it('filters AdminEventsPage by date range and price range, validates ranges, and clears filters', async () => {
+  it('filters AdminEventsPage by date range without price filters, validates date range, and clears filters', async () => {
     const user = userEvent.setup();
     const events = [
       {
@@ -320,6 +320,10 @@ describe('MyBookingsPage & AdminEventsPage', () => {
       expect(screen.getByText('New Year Gala')).toBeInTheDocument();
     });
 
+    // Price range filters should not exist in Admin section
+    expect(screen.queryByLabelText(/Min price/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Max price/i)).not.toBeInTheDocument();
+
     // Invalid date range shows validation error
     const fromDateInput = screen.getByLabelText(/From date/i);
     const toDateInput = screen.getByLabelText(/To date/i);
@@ -341,25 +345,6 @@ describe('MyBookingsPage & AdminEventsPage', () => {
     await user.click(screen.getByRole('button', { name: /Clear filters/i }));
     expect(screen.getByText('Winter Acoustic Set')).toBeInTheDocument();
     expect(screen.getByText('New Year Gala')).toBeInTheDocument();
-
-    // Invalid price range shows validation error
-    const minPriceInput = screen.getByLabelText(/Min price/i);
-    const maxPriceInput = screen.getByLabelText(/Max price/i);
-    await user.type(minPriceInput, '900');
-    await user.type(maxPriceInput, '400');
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Min price cannot be greater than Max price.'
-    );
-
-    // Valid price range filters to Year-End Tech Summit
-    await user.clear(minPriceInput);
-    await user.type(minPriceInput, '300');
-    await user.clear(maxPriceInput);
-    await user.type(maxPriceInput, '800');
-
-    expect(screen.queryByText('Winter Acoustic Set')).not.toBeInTheDocument();
-    expect(screen.getByText('Year-End Tech Summit')).toBeInTheDocument();
-    expect(screen.queryByText('New Year Gala')).not.toBeInTheDocument();
   });
 
   it('updates AdminEventsPage seat counts immediately on inventory sync event', async () => {
