@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { bookingsApi } from '../src/api/bookingsApi.js';
 import { eventsApi } from '../src/api/eventsApi.js';
-import { AdminEventsPage } from '../src/pages/AdminEventsPage.jsx';
+import { AdminEventsPage, sortAdminEvents } from '../src/pages/AdminEventsPage.jsx';
 import { MyBookingsPage } from '../src/pages/MyBookingsPage.jsx';
 
 vi.mock('../src/api/bookingsApi.js', () => ({
@@ -119,6 +119,28 @@ describe('MyBookingsPage & AdminEventsPage', () => {
     await waitFor(() => {
       expect(bookingsApi.cancel).toHaveBeenCalledWith(1);
     });
+  });
+
+  it('orders admin events as Current first, Upcoming second, and Past last', async () => {
+    const fixedNow = new Date('2026-12-13T10:00:00.000Z');
+    const sorted = sortAdminEvents(
+      [
+        { id: 1, name: 'Older Past', eventDateTime: '2026-12-01T10:00:00.000Z' },
+        { id: 2, name: 'Far Upcoming', eventDateTime: '2026-12-25T10:00:00.000Z' },
+        { id: 3, name: 'Today Current', eventDateTime: '2026-12-13T15:00:00.000Z' },
+        { id: 4, name: 'Recent Past', eventDateTime: '2026-12-10T10:00:00.000Z' },
+        { id: 5, name: 'Soon Upcoming', eventDateTime: '2026-12-16T10:00:00.000Z' },
+      ],
+      fixedNow
+    );
+
+    expect(sorted.map((e) => e.name)).toEqual([
+      'Today Current',
+      'Soon Upcoming',
+      'Far Upcoming',
+      'Recent Past',
+      'Older Past',
+    ]);
   });
 
   it('allows AdminEventsPage to create an event, upload an image, filter past/cancelled events, and add seats', async () => {

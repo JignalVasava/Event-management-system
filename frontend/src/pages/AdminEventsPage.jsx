@@ -14,6 +14,40 @@ import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { EVENT_CATEGORIES } from '../components/events/EventFilters';
 
+export function getEventScheduleBucket(eventDateTime, now = new Date()) {
+  const eventDate = new Date(eventDateTime);
+  const eventMs = eventDate.getTime();
+  const nowMs = now.getTime();
+  if (Number.isNaN(eventMs) || nowMs >= eventMs) {
+    return 'past';
+  }
+
+  const isSameLocalDay =
+    eventDate.getFullYear() === now.getFullYear() &&
+    eventDate.getMonth() === now.getMonth() &&
+    eventDate.getDate() === now.getDate();
+
+  return isSameLocalDay ? 'current' : 'upcoming';
+}
+
+const BUCKET_RANK = { current: 0, upcoming: 1, past: 2 };
+
+export function sortAdminEvents(list, now = new Date()) {
+  return [...list].sort((a, b) => {
+    const bucketA = getEventScheduleBucket(a.eventDateTime, now);
+    const bucketB = getEventScheduleBucket(b.eventDateTime, now);
+    const rankDiff = BUCKET_RANK[bucketA] - BUCKET_RANK[bucketB];
+    if (rankDiff !== 0) return rankDiff;
+
+    const aMs = Date.parse(a.eventDateTime);
+    const bMs = Date.parse(b.eventDateTime);
+    if (bucketA === 'past') {
+      return bMs - aMs; // Most recent past events first
+    }
+    return aMs - bMs; // Earliest current/upcoming events first
+  });
+}
+
 export function AdminEventsPage() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +81,8 @@ export function AdminEventsPage() {
   }, [loadEvents]);
 
   const filteredEvents = useMemo(() => {
-    return events.filter((evt) => {
+    const now = new Date();
+    const filtered = events.filter((evt) => {
       const q = searchTerm.trim().toLowerCase();
       const matchesQuery =
         !q ||
@@ -56,7 +91,7 @@ export function AdminEventsPage() {
         evt.venue.toLowerCase().includes(q);
       const matchesCategory = !categoryFilter || evt.category === categoryFilter;
       const isCancelled = Boolean(evt.deletedAt);
-      const started = isEventStarted(evt.eventDateTime);
+      const started = isEventStarted(evt.eventDateTime, now);
 
       let matchesStatus = false;
       if (statusFilter === 'cancelled') {
@@ -71,6 +106,8 @@ export function AdminEventsPage() {
 
       return matchesQuery && matchesCategory && matchesStatus;
     });
+
+    return sortAdminEvents(filtered, now);
   }, [events, searchTerm, categoryFilter, statusFilter]);
 
   const handleSaved = (savedEvent, wasEditing) => {
@@ -226,7 +263,7 @@ export function AdminEventsPage() {
             <tbody className="divide-y divide-spark-border/60">
               {filteredEvents.map((evt) => {
                 const isCancelled = Boolean(evt.deletedAt);
-                const started = isEventStarted(evt.eventDateTime);
+                const bucket = getEventScheduleBucket(evt.eventDateTime);
                 return (
                   <tr key={evt.id} className="hover:bg-white/[0.02]">
                     <td className="px-5 py-4">
@@ -248,10 +285,12 @@ export function AdminEventsPage() {
                         <span className="font-semibold text-spark-text">{evt.seatsAvailable}</span>
                         {isCancelled ? (
                           <Badge tone="error">Cancelled</Badge>
-                        ) : started ? (
+                        ) : bucket === 'past' ? (
                           <Badge tone="warning">Past</Badge>
                         ) : evt.seatsAvailable === 0 ? (
                           <Badge tone="error">Sold Out</Badge>
+                        ) : bucket === 'current' ? (
+                          <Badge tone="lime">Current</Badge>
                         ) : (
                           <Badge tone="success">Open</Badge>
                         )}

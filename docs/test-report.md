@@ -43,7 +43,7 @@ Command: `npm run test:coverage` (inside `backend/`)
 Command: `npm run test:coverage` (inside `frontend/`)
 
 - **Test Files:** `5 passed, 5 total`
-- **Tests:** `17 passed, 17 total`
+- **Tests:** `18 passed, 18 total`
 - **Production Build (`vite build`):** Passed (`1681 modules transformed`, `0` errors)
 
 ### Suite Breakdown
@@ -51,16 +51,16 @@ Command: `npm run test:coverage` (inside `frontend/`)
 - `tests/authPages.test.jsx` (`5/5` passed): `ProtectedRoute` redirect to `/login`, `AdminRoute` non-admin redirect & admin pass-through, `LoginPage` validation/password toggle/backend error display, `RegisterPage` submission & redirect.
 - `tests/homeAndBooking.test.jsx` (`4/4` passed): Public event cards & Sign In modal on unauthenticated Book click, sold-out & past event disabled buttons, upcoming fetch error/retry & search filter execution, `BookingModal` quantity bounds, dynamic total price calculation, conflict error refresh, and booking confirmation.
 - `tests/eventDetailsAndDelete.test.jsx` (`3/3` passed): `EventDetailsPage` split-screen metadata rendering, `ConcaveEventCarousel` prev/next/pause controls, `DeleteEventModal` soft deletion.
-- `tests/myBookingsAndAdmin.test.jsx` (`2/2` passed): `MyBookingsPage` cancellation eligibility (only confirmed upcoming bookings) + confirmation dialog, `AdminEventsPage` event creation, image upload beside URL, past & `Cancelled Events` dropdown filtering, and add-seats modals.
+- `tests/myBookingsAndAdmin.test.jsx` (`3/3` passed): `MyBookingsPage` cancellation eligibility (only confirmed upcoming bookings) + confirmation dialog, `AdminEventsPage` schedule ordering (`Current -> Upcoming -> Past`), event creation, image upload beside URL, past & `Cancelled Events` dropdown filtering, and add-seats modals.
 
 ### Frontend Coverage Summary (`vitest --coverage`)
 
 | Metric | Coverage |
 | :--- | :--- |
-| **Statements** | `81.06%` |
-| **Branches** | `72.68%` |
-| **Functions** | `52.70%` |
-| **Lines** | `81.06%` |
+| **Statements** | `81.21%` |
+| **Branches** | `73.17%` |
+| **Functions** | `53.33%` |
+| **Lines** | `81.21%` |
 
 ---
 
