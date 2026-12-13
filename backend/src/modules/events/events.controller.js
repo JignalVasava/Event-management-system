@@ -1,6 +1,21 @@
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const { BadRequestError } = require('../../utils/AppError');
+
+const MIME_EXTENSIONS = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+
 class EventsController {
-  constructor(eventsService) {
+  constructor(eventsService, uploadsDir = path.resolve(process.cwd(), 'uploads')) {
     this.eventsService = eventsService;
+    this.uploadsDir = uploadsDir;
   }
 
   create = (req, res, next) => {
@@ -62,6 +77,30 @@ class EventsController {
     try {
       const result = this.eventsService.deleteEvent(req.params.id);
       res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  uploadImage = (req, res, next) => {
+    try {
+      const { mimeType, dataBase64 } = req.body;
+      const ext = MIME_EXTENSIONS[mimeType];
+      if (!ext) {
+        throw new BadRequestError('Unsupported image format');
+      }
+
+      const buffer = Buffer.from(dataBase64, 'base64');
+      if (!buffer.length || buffer.length > MAX_IMAGE_BYTES) {
+        throw new BadRequestError('Image must be non-empty and at most 3 MB');
+      }
+
+      fs.mkdirSync(this.uploadsDir, { recursive: true });
+      const storedFileName = `${crypto.randomUUID()}.${ext}`;
+      fs.writeFileSync(path.join(this.uploadsDir, storedFileName), buffer);
+
+      const imageUrl = `${req.protocol}://${req.get('host')}/uploads/${storedFileName}`;
+      res.status(201).json({ imageUrl });
     } catch (err) {
       next(err);
     }

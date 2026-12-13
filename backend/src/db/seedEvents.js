@@ -10,7 +10,53 @@ function futureIso(daysAhead, hourUtc = 13, minuteUtc = 30) {
   return d.toISOString();
 }
 
+function pastIso(daysAgo, hourUtc = 13, minuteUtc = 30) {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - daysAgo);
+  d.setUTCHours(hourUtc, minuteUtc, 0, 0);
+  return d.toISOString();
+}
+
 const SAMPLE_EVENTS = [
+  {
+    eventCode: 'SPK-PAST-01',
+    name: 'Midnight Indie Sessions',
+    description:
+      'Acoustic indie showcase under fairy lights with campus singer-songwriters and vinyl listening sets.',
+    venue: 'Student Courtyard',
+    category: 'Concert',
+    eventDateTime: pastIso(6, 14, 0),
+    ticketPrice: 199,
+    seatsAvailable: 14,
+    imageUrl:
+      'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
+  },
+  {
+    eventCode: 'SPK-PAST-02',
+    name: 'AI Builders Summit',
+    description:
+      'Full-day student conference featuring lightning talks, engineering panels, and live product demos.',
+    venue: 'Engineering Auditorium',
+    category: 'Conference',
+    eventDateTime: pastIso(14, 4, 30),
+    ticketPrice: 0,
+    seatsAvailable: 0,
+    imageUrl:
+      'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1200&q=80',
+  },
+  {
+    eventCode: 'SPK-PAST-03',
+    name: 'Autumn Garba Warmup',
+    description:
+      'Pre-festival dandiya night and folk dance workshop held across the north lawn.',
+    venue: 'North Lawn',
+    category: 'Garba Night',
+    eventDateTime: pastIso(24, 13, 30),
+    ticketPrice: 150,
+    seatsAvailable: 22,
+    imageUrl:
+      'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80',
+  },
   {
     eventCode: 'SPK-NEON-01',
     name: 'Neon Pulse',

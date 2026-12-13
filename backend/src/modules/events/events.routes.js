@@ -8,6 +8,7 @@ const {
   eventIdParamSchema,
   searchEventsSchema,
   updateEventSchema,
+  uploadImageSchema,
 } = require('./events.schemas');
 
 function createEventsRouter(eventsController, bookingsController) {
@@ -19,6 +20,12 @@ function createEventsRouter(eventsController, bookingsController) {
   router.get('/search', validate(searchEventsSchema, 'query'), eventsController.search);
   router.get('/:id', validate(eventIdParamSchema, 'params'), eventsController.getById);
 
+  router.post(
+    '/upload-image',
+    requireRole('ADMIN'),
+    validate(uploadImageSchema),
+    eventsController.uploadImage
+  );
   router.post('/', requireRole('ADMIN'), validate(createEventSchema), eventsController.create);
   router.put(
     '/:id',

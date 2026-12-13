@@ -116,9 +116,18 @@ const eventIdParamSchema = z.object({
   id: z.coerce.number().int().positive('Event ID must be a positive integer'),
 });
 
+const uploadImageSchema = z.object({
+  filename: z.string().trim().min(1, 'Filename is required').max(255),
+  mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp', 'image/gif'], {
+    errorMap: () => ({ message: 'Only PNG, JPEG, WebP, and GIF images are supported' }),
+  }),
+  dataBase64: z.string().min(1, 'Image data is required'),
+});
+
 module.exports = {
   createEventSchema,
   updateEventSchema,
   searchEventsSchema,
   eventIdParamSchema,
+  uploadImageSchema,
 };
