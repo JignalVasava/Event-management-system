@@ -221,7 +221,17 @@ npm run test:coverage
 - **Frontend UI & Verification:** Built React + Tailwind components matching the Figma hero and 3D concave carousel, fixed focus-management and carousel pause-state bugs caught by Vitest/RTL, and verified live pages via headless browser screenshots.
 
 ### Manual Review, Modifications & Personal Reflection
-> **[Candidate — Please complete this section in your own words before submission]:**
-> - *What I reviewed, tested, or modified manually:* `(Add the specific code reviews, requirement changes such as switching from TypeScript to JavaScript, Figma design decisions, and manual checks you performed.)`
-> - *Limitations or mistakes encountered while using AI:* `(Note any issues you caught or adjustments you directed, e.g., TypeScript-to-JavaScript correction, missing PDF clarification, UI tweaks.)`
-> - *Reflection on responsible AI-assisted development:* `(Share your honest reflection on how AI affected your speed, TDD discipline, and code ownership for your interview discussion.)`
+
+> - *What I reviewed, tested, or modified manually:* 
+performed unit testing , checked wheather each component worked fine or not , used POSTMAN for post request and used browser for get request testing and analyzed the code if it consist of all the required features and as the coding agent gave me code in type script , so i asked agent to convert it in java script. also in website desgin i added crousal and users were able to see event once when user logged in but changed that to when user is not logged in , can see events but for booking , user has to logg in and in admin section all the filters were not present so added them and cancellled events were not shown in separate section so added that and only current events were showing so added past event in the database too , remove my ticket section from admin, before when creating event , we can only specify event's image but added option to upload image as well , chnaged the footer section as it was not according to figma design and also the changes in the platform were not immediate , it took refresh to update the changes in ui, so fixed that
+> - *Limitations or mistakes encountered while using AI:* 
+so, even after specifying the techstack that the code should be in node.js and react.js still antigravity gave me code in typescript , so through prompt i fixed that , and i provided Figma design link still the UI's some part wasn't exactly like that Ex footer section 
+> - *Reflection on responsible AI-assisted development:* 
+
+IAI significantly accelerated my development process by helping me with requirement analysis, architectural planning, boilerplate generation, test case identification, and debugging. It allowed me to spend more time focusing on business logic and important technical decisions rather than repetitive development tasks.
+
+However, I realized that AI-generated code should not be accepted blindly. In the context of TDD, it is important to ensure that tests are written before implementation, fail for the expected reasons, and pass only when the required functionality is correctly implemented. AI should support this discipline rather than encourage shortcuts.
+
+I also believe that using AI does not reduce my responsibility for the code. As a developer, I should understand the implementation, verify its correctness, question architectural decisions, and be able to explain and maintain the code independently.
+
+My biggest takeaway is that AI should be used as a development assistant rather than a replacement for independent thinking, problem-solving, and engineering judgment. Responsible AI-assisted development is about balancing development speed with code quality, reliability, and ownership.
