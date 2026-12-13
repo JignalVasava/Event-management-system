@@ -10,6 +10,7 @@ export function MainLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const isAdminDashboard = location.pathname.startsWith('/admin');
 
   const handleSectionNav = (sectionId) => {
     setMobileMenuOpen(false);
@@ -66,13 +67,15 @@ export function MainLayout() {
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
-            <Link
-              to="/bookings"
-              className="inline-flex items-center gap-2 rounded-full border border-spark-border bg-spark-card/60 px-4 py-1.5 text-sm font-medium text-spark-text hover:border-spark-lime/70 hover:text-spark-lime transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-spark-lime"
-            >
-              <Ticket className="h-4 w-4" />
-              My tickets
-            </Link>
+            {!isAdminDashboard && (
+              <Link
+                to="/bookings"
+                className="inline-flex items-center gap-2 rounded-full border border-spark-border bg-spark-card/60 px-4 py-1.5 text-sm font-medium text-spark-text hover:border-spark-lime/70 hover:text-spark-lime transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-spark-lime"
+              >
+                <Ticket className="h-4 w-4" />
+                My tickets
+              </Link>
+            )}
 
             {isAuthenticated ? (
               <div className="flex items-center gap-2.5 pl-2 border-l border-spark-border">
@@ -128,14 +131,16 @@ export function MainLayout() {
             >
               How it works
             </button>
-            <Link
-              to="/bookings"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2 py-2 text-sm font-medium text-spark-text"
-            >
-              <Ticket className="h-4 w-4 text-spark-lime" />
-              My tickets
-            </Link>
+            {!isAdminDashboard && (
+              <Link
+                to="/bookings"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2 py-2 text-sm font-medium text-spark-text"
+              >
+                <Ticket className="h-4 w-4 text-spark-lime" />
+                My tickets
+              </Link>
+            )}
             {isAdmin && (
               <Link
                 to="/admin/events"

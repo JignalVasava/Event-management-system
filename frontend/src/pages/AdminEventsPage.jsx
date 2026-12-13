@@ -33,7 +33,7 @@ export function AdminEventsPage() {
     setLoading(true);
     setError('');
     try {
-      const list = await eventsApi.getAllAdmin(false);
+      const list = await eventsApi.getAllAdmin(true);
       setEvents(list);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Unable to load admin events.'));
@@ -55,11 +55,20 @@ export function AdminEventsPage() {
         evt.eventCode.toLowerCase().includes(q) ||
         evt.venue.toLowerCase().includes(q);
       const matchesCategory = !categoryFilter || evt.category === categoryFilter;
+      const isCancelled = Boolean(evt.deletedAt);
       const started = isEventStarted(evt.eventDateTime);
-      const matchesStatus =
-        statusFilter === 'all' ||
-        (statusFilter === 'upcoming' && !started) ||
-        (statusFilter === 'past' && started);
+
+      let matchesStatus = false;
+      if (statusFilter === 'cancelled') {
+        matchesStatus = isCancelled;
+      } else if (statusFilter === 'all') {
+        matchesStatus = !isCancelled;
+      } else if (statusFilter === 'upcoming') {
+        matchesStatus = !isCancelled && !started;
+      } else if (statusFilter === 'past') {
+        matchesStatus = !isCancelled && started;
+      }
+
       return matchesQuery && matchesCategory && matchesStatus;
     });
   }, [events, searchTerm, categoryFilter, statusFilter]);
@@ -81,8 +90,13 @@ export function AdminEventsPage() {
   };
 
   const handleDeleted = (deletedId) => {
-    setEvents((prev) => prev.filter((e) => e.id !== deletedId));
-    setFeedback('Event removed from active listings; booking history preserved.');
+    const deletedAt = new Date().toISOString();
+    setEvents((prev) =>
+      prev.map((e) => (e.id === deletedId ? { ...e, deletedAt } : e))
+    );
+    setFeedback(
+      'Event cancelled and moved to Cancelled Events; booking history preserved.'
+    );
   };
 
   return (
@@ -96,7 +110,7 @@ export function AdminEventsPage() {
             Event Management
           </h1>
           <p className="mt-1 text-sm text-spark-muted">
-            Create events, update details, manage seat capacity, and archive past drops.
+            Create events, update details, manage seat capacity, and review past or cancelled drops.
           </p>
         </div>
 
@@ -182,6 +196,7 @@ export function AdminEventsPage() {
             <option value="all">All Schedules</option>
             <option value="upcoming">Upcoming Only</option>
             <option value="past">Past Only</option>
+            <option value="cancelled">Cancelled Events</option>
           </select>
         </div>
       </div>
@@ -192,7 +207,9 @@ export function AdminEventsPage() {
           <div className="p-8 text-center text-sm text-spark-muted">Loading events...</div>
         ) : filteredEvents.length === 0 ? (
           <div className="p-10 text-center text-sm text-spark-muted">
-            No events match the current filters.
+            {statusFilter === 'cancelled'
+              ? 'No cancelled events found.'
+              : 'No events match the current filters.'}
           </div>
         ) : (
           <table className="min-w-full divide-y divide-spark-border text-left text-sm">
@@ -208,6 +225,7 @@ export function AdminEventsPage() {
             </thead>
             <tbody className="divide-y divide-spark-border/60">
               {filteredEvents.map((evt) => {
+                const isCancelled = Boolean(evt.deletedAt);
                 const started = isEventStarted(evt.eventDateTime);
                 return (
                   <tr key={evt.id} className="hover:bg-white/[0.02]">
@@ -228,7 +246,9 @@ export function AdminEventsPage() {
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-spark-text">{evt.seatsAvailable}</span>
-                        {started ? (
+                        {isCancelled ? (
+                          <Badge tone="error">Cancelled</Badge>
+                        ) : started ? (
                           <Badge tone="warning">Past</Badge>
                         ) : evt.seatsAvailable === 0 ? (
                           <Badge tone="error">Sold Out</Badge>
@@ -238,39 +258,45 @@ export function AdminEventsPage() {
                       </div>
                     </td>
                     <td className="px-5 py-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSeatsTarget(evt)}
-                          aria-label={`Add seats for ${evt.name}`}
-                        >
-                          <Users className="h-3.5 w-3.5" />
-                          Add Seats
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => {
-                            setEditingEvent(evt);
-                            setFormOpen(true);
-                          }}
-                          aria-label={`Edit ${evt.name}`}
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          Edit
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeleteTarget(evt)}
-                          aria-label={`Delete ${evt.name}`}
-                          className="text-spark-error hover:text-spark-error"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete
-                        </Button>
-                      </div>
+                      {isCancelled ? (
+                        <span className="text-xs text-spark-muted">
+                          Cancelled {formatEventDateShort(evt.deletedAt)}
+                        </span>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSeatsTarget(evt)}
+                            aria-label={`Add seats for ${evt.name}`}
+                          >
+                            <Users className="h-3.5 w-3.5" />
+                            Add Seats
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              setEditingEvent(evt);
+                              setFormOpen(true);
+                            }}
+                            aria-label={`Edit ${evt.name}`}
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeleteTarget(evt)}
+                            aria-label={`Delete ${evt.name}`}
+                            className="text-spark-error hover:text-spark-error"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </Button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );

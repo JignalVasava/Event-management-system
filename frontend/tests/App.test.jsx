@@ -35,6 +35,23 @@ describe('App routing and SPARK brand', () => {
     expect(screen.getByText(/Good plans start here\./i)).toBeInTheDocument();
   });
 
+  it('hides My tickets link on Admin Dashboard routes while keeping it on regular pages', () => {
+    const adminAuth = {
+      user: { id: 1, name: 'Admin', email: 'admin@spark.local', role: 'ADMIN' },
+      token: 'jwt',
+      loading: false,
+      isAuthenticated: true,
+      isAdmin: true,
+    };
+
+    const { unmount } = renderWithAuth(adminAuth, ['/']);
+    expect(screen.getByRole('link', { name: /My tickets/i })).toBeInTheDocument();
+    unmount();
+
+    renderWithAuth(adminAuth, ['/admin/events']);
+    expect(screen.queryByRole('link', { name: /My tickets/i })).not.toBeInTheDocument();
+  });
+
   it('renders 404 page for unknown routes', () => {
     renderWithAuth({}, ['/unknown-route']);
     expect(screen.getByText('404')).toBeInTheDocument();

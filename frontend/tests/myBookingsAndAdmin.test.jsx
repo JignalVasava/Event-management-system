@@ -20,6 +20,7 @@ vi.mock('../src/api/eventsApi.js', () => ({
     update: vi.fn(),
     remove: vi.fn(),
     addSeats: vi.fn(),
+    uploadImage: vi.fn(),
   },
 }));
 
@@ -120,7 +121,7 @@ describe('MyBookingsPage & AdminEventsPage', () => {
     });
   });
 
-  it('allows AdminEventsPage to create an event and add seats', async () => {
+  it('allows AdminEventsPage to create an event, upload an image, filter past/cancelled events, and add seats', async () => {
     const user = userEvent.setup();
     const initialEvent = {
       id: 1,
@@ -133,14 +134,43 @@ describe('MyBookingsPage & AdminEventsPage', () => {
       ticketPrice: 0,
       seatsAvailable: 40,
       imageUrl: '',
+      deletedAt: null,
+    };
+    const pastEvent = {
+      id: 3,
+      eventCode: 'SPK-PAST-1',
+      name: 'Past Indie Night',
+      description: 'Previous gig',
+      venue: 'Courtyard',
+      category: 'Concert',
+      eventDateTime: pastDate,
+      ticketPrice: 199,
+      seatsAvailable: 12,
+      imageUrl: '',
+      deletedAt: null,
+    };
+    const cancelledEvent = {
+      id: 4,
+      eventCode: 'SPK-CANC-1',
+      name: 'Cancelled Meetup',
+      description: 'Cancelled',
+      venue: 'Room 101',
+      category: 'Workshop',
+      eventDateTime: futureDate,
+      ticketPrice: 100,
+      seatsAvailable: 30,
+      imageUrl: '',
+      deletedAt: '2026-12-10T10:00:00.000Z',
     };
 
-    eventsApi.getAllAdmin.mockResolvedValue([initialEvent]);
+    eventsApi.getAllAdmin.mockResolvedValue([initialEvent, pastEvent, cancelledEvent]);
+    eventsApi.uploadImage.mockResolvedValue('http://localhost:5000/uploads/poster.png');
     eventsApi.create.mockResolvedValue({
       ...initialEvent,
       id: 2,
       eventCode: 'SPK-ADM-2',
       name: 'Rangtaali Night',
+      imageUrl: 'http://localhost:5000/uploads/poster.png',
     });
     eventsApi.addSeats.mockResolvedValue({ ...initialEvent, seatsAvailable: 65 });
 
@@ -151,12 +181,34 @@ describe('MyBookingsPage & AdminEventsPage', () => {
     );
 
     await waitFor(() => {
+      expect(eventsApi.getAllAdmin).toHaveBeenCalledWith(true);
       expect(screen.getByText('HackSpark')).toBeInTheDocument();
+      expect(screen.getByText('Past Indie Night')).toBeInTheDocument();
     });
 
-    // Open Create Event modal
+    // All Schedules shows upcoming and past events, NOT cancelled events
+    expect(screen.queryByText('Cancelled Meetup')).not.toBeInTheDocument();
+
+    // Cancelled Events dropdown shows only cancelled events
+    await user.selectOptions(screen.getByLabelText(/Filter by schedule status/i), 'cancelled');
+    expect(screen.getByText('Cancelled Meetup')).toBeInTheDocument();
+    expect(screen.queryByText('HackSpark')).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(/Filter by schedule status/i), 'all');
+
+    // Open Create Event modal and test image upload beside URL
     await user.click(screen.getByRole('button', { name: /Create Event/i }));
     const dialog = screen.getByRole('dialog');
+    const file = new File(['png-bytes'], 'poster.png', { type: 'image/png' });
+    await user.upload(within(dialog).getByLabelText(/Upload event image file/i), file);
+
+    await waitFor(() => {
+      expect(eventsApi.uploadImage).toHaveBeenCalledWith(file);
+      expect(within(dialog).getByLabelText(/Image URL or Upload Image/i)).toHaveValue(
+        'http://localhost:5000/uploads/poster.png'
+      );
+    });
+
     await user.type(within(dialog).getByLabelText(/Event Code/i), 'SPK-ADM-2');
     await user.type(within(dialog).getByLabelText(/Event Name/i), 'Rangtaali Night');
     await user.type(within(dialog).getByLabelText(/Venue/i), 'Central Ground');
@@ -173,6 +225,7 @@ describe('MyBookingsPage & AdminEventsPage', () => {
           venue: 'Central Ground',
           ticketPrice: 300,
           seatsAvailable: 100,
+          imageUrl: 'http://localhost:5000/uploads/poster.png',
         })
       );
     });

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Upload } from 'lucide-react';
 import { eventsApi } from '../../api/eventsApi';
 import { getApiErrorMessage, toLocalDateTimeInputValue } from '../../utils/format';
 import { Button } from '../common/Button';
@@ -18,18 +19,23 @@ const EMPTY_FORM = {
   imageUrl: '',
 };
 
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
+
 export function EventFormModal({ isOpen, onClose, initialEvent, onSaved }) {
   const isEditing = Boolean(initialEvent);
   const [form, setForm] = useState(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setFieldErrors({});
     setServerError('');
     setSubmitting(false);
+    setUploadingImage(false);
     if (initialEvent) {
       setForm({
         eventCode: initialEvent.eventCode || '',
@@ -49,6 +55,42 @@ export function EventFormModal({ isOpen, onClose, initialEvent, onSaved }) {
 
   const setField = (key) => (e) => {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
+  };
+
+  const handleImageFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        imageUrl: 'Please choose a PNG, JPEG, WebP, or GIF image.',
+      }));
+      return;
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        imageUrl: 'Image size must be 3 MB or smaller.',
+      }));
+      return;
+    }
+
+    setFieldErrors((prev) => ({ ...prev, imageUrl: undefined }));
+    setUploadingImage(true);
+    try {
+      const uploadedUrl = await eventsApi.uploadImage(file);
+      setForm((prev) => ({ ...prev, imageUrl: uploadedUrl }));
+    } catch (err) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        imageUrl: getApiErrorMessage(err, 'Failed to upload image.'),
+      }));
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const validateForm = () => {
@@ -76,11 +118,7 @@ export function EventFormModal({ isOpen, onClose, initialEvent, onSaved }) {
 
     if (!isEditing) {
       const seatsNum = Number(form.seatsAvailable);
-      if (
-        form.seatsAvailable === '' ||
-        !Number.isInteger(seatsNum) ||
-        seatsNum < 0
-      ) {
+      if (form.seatsAvailable === '' || !Number.isInteger(seatsNum) || seatsNum < 0) {
         errors.seatsAvailable = 'Available seats must be a non-negative whole number';
       }
     }
@@ -92,7 +130,7 @@ export function EventFormModal({ isOpen, onClose, initialEvent, onSaved }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setServerError('');
-    if (!validateForm() || submitting) return;
+    if (!validateForm() || submitting || uploadingImage) return;
 
     setSubmitting(true);
     try {
@@ -126,7 +164,7 @@ export function EventFormModal({ isOpen, onClose, initialEvent, onSaved }) {
   return (
     <Modal
       isOpen={isOpen}
-      onClose={() => !submitting && onClose()}
+      onClose={() => !submitting && !uploadingImage && onClose()}
       title={isEditing ? 'Edit Event' : 'Create New Event'}
       maxWidth="max-w-2xl"
     >
@@ -259,21 +297,64 @@ export function EventFormModal({ isOpen, onClose, initialEvent, onSaved }) {
           )}
         </div>
 
-        <Input
-          label="Image URL"
-          name="imageUrl"
-          type="url"
-          placeholder="https://images.unsplash.com/..."
-          value={form.imageUrl}
-          onChange={setField('imageUrl')}
-          error={fieldErrors.imageUrl}
-        />
+        {/* Image URL with Upload Image option beside it */}
+        <div className="space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+            <div className="flex-1">
+              <Input
+                label="Image URL or Upload Image"
+                name="imageUrl"
+                type="url"
+                placeholder="https://images.unsplash.com/..."
+                value={form.imageUrl}
+                onChange={setField('imageUrl')}
+                error={fieldErrors.imageUrl}
+              />
+            </div>
+            <div className="shrink-0">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                aria-label="Upload event image file"
+                onChange={handleImageFileSelect}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                disabled={uploadingImage || submitting}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="h-4 w-4" />
+                {uploadingImage ? 'Uploading...' : 'Upload Image'}
+              </Button>
+            </div>
+          </div>
+
+          {form.imageUrl && (
+            <div className="flex items-center gap-3 rounded-xl border border-spark-border bg-spark-bg/50 p-2.5">
+              <img
+                src={form.imageUrl}
+                alt="Event preview"
+                className="h-12 w-20 rounded-lg object-cover shrink-0 border border-spark-border"
+              />
+              <p className="text-xs text-spark-muted truncate">{form.imageUrl}</p>
+            </div>
+          )}
+        </div>
 
         <div className="flex justify-end gap-3 pt-3 border-t border-spark-border">
-          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={submitting || uploadingImage}
+          >
             Cancel
           </Button>
-          <Button type="submit" variant="primary" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting || uploadingImage}>
             {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Event'}
           </Button>
         </div>

@@ -48,4 +48,20 @@ export const eventsApi = {
     const { data } = await http.post(`/events/${id}/add-seats`, { seats });
     return data.event;
   },
+
+  async uploadImage(file) {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Failed to read image file'));
+      reader.readAsDataURL(file);
+    });
+    const base64 = String(dataUrl).split(',')[1] || '';
+    const { data } = await http.post('/events/upload-image', {
+      filename: file.name,
+      mimeType: file.type,
+      dataBase64: base64,
+    });
+    return data.imageUrl;
+  },
 };
