@@ -145,6 +145,26 @@ cd frontend
 npm run dev
 ```
 
+## Demo Admin Credentials
+
+To explore the administrative features of the application, log in using the following demo admin credentials after configuring and seeding the local database:
+
+| Field | Credentials |
+|---|---|
+| Email | `admin@example.com` |
+| Password | `YourDemoPassword` |
+| Role | Admin |
+
+The admin account provides access to the following functionalities:
+
+- Create new events.
+- Update existing event details.
+- Delete events.
+- Add seats to existing events.
+- Manage event information and ticket availability.
+
+**Note:** These credentials are intended solely for local testing and assessment purposes and should not be used in a production environment.
+
 ---
 
 ## Testing & Coverage
