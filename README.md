@@ -118,17 +118,7 @@ All errors return a uniform envelope:
 ## Local Setup & Execution
 
 ### 1. Environment Configuration
-Copy `.env.example` values into `backend/.env` (and optionally `frontend/.env`):
-```bash
-cp .env.example backend/.env
-```
-Key variables in `backend/.env`:
-- `PORT=5000`
-- `DATABASE_PATH=./data/spark.db`
-- `JWT_SECRET=<strong-random-secret-min-16-chars>`
-- `JWT_EXPIRES_IN=24h`
-- `CORS_ORIGIN=http://localhost:5173`
-- `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (used only by the admin seed script)
+
 
 ### 2. Install Dependencies
 ```bash
@@ -223,8 +213,10 @@ npm run test:coverage
 ### Manual Review, Modifications & Personal Reflection
 
 > - *What I reviewed, tested, or modified manually:* 
+performed unit testing , checked wheather each component worked fine or not , used POSTMAN for post request and used browser for get request testing and analyzed the code if it consist of all the required features and as the coding agent gave me code in type script , so i asked agent to convert it in java script. also in website desgin i added crousal and users were able to see event once when user logged in but changed that to when user is not logged in , can see events but for booking , user has to logg in and in admin section all the filters were not present so added them and cancellled events were not shown in separate section so added that and only current events were showing so added past event in the database too , remove my ticket section from admin, before when creating event , we can only specify event's image but added option to upload image as well , chnaged the footer section as it was not according to figma design and also the changes in the platform were not immediate , it took refresh to update the changes in ui, so fixed that
 performed unit testing , checked whether each component worked fine or not , used POSTMAN for post request and used browser for get request testing and analyzed the code if it consist of all the required features and as the coding agent gave me code in TypeScript , so I asked agent to convert it in JavaScript. also in website design I added carousel and users were able to see event once when user logged in but changed that to when user is not logged in , can see events but for booking , user has to log in and in admin section all the filters were not present so added them and cancelled events were not shown in separate section so added that and only current events were showing so added past event in the database too , remove my ticket section from admin, before when creating event , we can only specify event's image but added option to upload image as well , changed the footer section as it was not according to Figma design and also the changes in the platform were not immediate , it took refresh to update the changes in UI, so fixed that
 > - *Limitations or mistakes encountered while using AI:* 
+so, even after specifying the techstack that the code should be in node.js and react.js still antigravity gave me code in typescript , so through prompt i fixed that , and i provided Figma design link still the UI's some part wasn't exactly like that Ex footer section 
 so, even after specifying the tech stack that the code should be in Node.js and React.js still Antigravity gave me code in TypeScript , so through prompt I fixed that , and I provided Figma design link still the UI's some part wasn't exactly like that Ex footer section 
 > - *Reflection on responsible AI-assisted development:* 
 AI significantly accelerated my development process by helping me with requirement analysis, architectural planning, boilerplate generation, test case identification, and debugging. It allowed me to spend more time focusing on business logic and important technical decisions rather than repetitive development tasks.
