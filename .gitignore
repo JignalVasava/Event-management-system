@@ -36,3 +36,8 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Environment variables
+.env
+.env.*
+!.env.example
